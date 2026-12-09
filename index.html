@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>馬偕醫學大學｜伯利恆十字架 3D 聖誕互動島</title>
+  <meta name="description" content="馬偕醫學大學（MMU）伯利恆十字架 3D 聖誕互動島：以 12 座十字架島嶼、古伯利恆降生馬槽與聖經人物巡禮、3 首原創慶典音樂，邀請師生校友為各單位點亮聖誕祝福。" />
+  <link rel="stylesheet" href="./xmas-ui.css" />
+</head>
+<body>
+  <!-- 無障礙跳轉連結 -->
+  <a href="#sidebar" class="skip-link">跳至十字架 12 島與祝福導覽目錄</a>
+
+  <!-- 3D 畫布、CSS2D 標籤與星夜暗角 -->
+  <div id="stage" aria-label="馬偕醫學大學伯利恆十字架 3D 聖誕互動島畫布"></div>
+  <div id="labels" aria-hidden="true"></div>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <!-- 左上角品牌識別與即時祝福統計膠囊 -->
+  <header id="top-left-stack">
+    <div id="brand">
+      <div class="brand-crest" aria-hidden="true">🌟</div>
+      <div class="brand-titles">
+        <div class="brand-title-row">
+          <h1 class="brand-title">馬偕醫學大學</h1>
+          <span class="brand-badge">伯利恆聖誕島</span>
+        </div>
+        <div class="brand-sub">MMU Bethlehem Cross · 寧願燒盡，不願銹壞</div>
+      </div>
+    </div>
+
+    <div class="stat-pills-row">
+      <div class="stat-pill" title="全校各單位累積收到的聖誕祝福總數">
+        <span class="stat-dot" aria-hidden="true"></span>
+        <span>全校已點亮 <strong id="stat-total">0</strong> 份祝福</span>
+      </div>
+      <button type="button" id="btn-my-progress" class="stat-pill stat-pill-btn" title="點擊查看我的 12 島點亮足跡">
+        <span>🧭 我的探索 <strong id="stat-visited">0</strong>/12 島</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 頂部 HUD：迷你音樂播放器 ＋ 場景與導覽控制 -->
+  <nav id="hud-top" aria-label="音樂播放與 3D 場景控制">
+    <div class="hud-group music-bar" role="group" aria-label="慶典音樂播放器">
+      <button type="button" id="btn-audio-prev" class="hud-btn icon-only" title="上一首曲目" aria-label="上一首曲目">⏮</button>
+      <button type="button" id="btn-audio-toggle" class="hud-btn music-play-btn" title="播放或暫停慶典音樂" aria-label="播放音樂">
+        <span id="audio-play-icon" aria-hidden="true">▶</span>
+        <span id="audio-track-label" class="music-track-name">01 不滅的微光</span>
+      </button>
+      <button type="button" id="btn-audio-next" class="hud-btn icon-only" title="下一首曲目" aria-label="下一首曲目">⏭</button>
+      <button type="button" id="btn-audio-mute" class="hud-btn icon-only" title="靜音 / 取消靜音" aria-label="切換靜音">🔊</button>
+      <button type="button" id="btn-lyrics" class="hud-btn" title="展開曲目切換與完整歌詞">🎵<span class="hud-label"> 歌詞</span></button>
+    </div>
+
+    <div class="hud-group" role="group" aria-label="故事導覽與光影視角">
+      <button type="button" id="btn-tour" class="hud-btn tour-btn" title="自動運鏡導覽「伯利恆之夜」兩階段降生故事">✨<span class="hud-label"> 伯利恆之夜導覽</span></button>
+      <button type="button" id="btn-replay-finale" class="hud-btn finale-replay-btn" title="重播 12 島點燈星光慶典大秀" hidden>🎆<span class="hud-label"> 點燈大秀</span></button>
+      <button type="button" class="hud-btn active" data-time="night" title="伯利恆平安夜星空">🌙<span class="hud-label"> 星夜</span></button>
+      <button type="button" class="hud-btn" data-time="dawn" title="聖誕清晨曙光">🌅<span class="hud-label"> 晨曦</span></button>
+      <button type="button" id="btn-overview" class="hud-btn" title="回到十字架 12 島全景">✝️<span class="hud-label"> 全景</span></button>
+      <button type="button" id="btn-labels" class="hud-btn active" title="顯示或隱藏 3D 地標名牌">🏷️<span class="hud-label"> 名牌</span></button>
+      <button type="button" id="btn-help" class="hud-btn icon-only" title="操作指南與後台設定說明" aria-label="操作指南">❓</button>
+    </div>
+  </nav>
+
+  <!-- 「伯利恆之夜」電影式導覽字幕列 -->
+  <section id="tour-bar" aria-label="伯利恆之夜導覽字幕" hidden>
+    <div class="tour-head">
+      <span id="tour-step-badge" class="tour-step-badge">1 / 4</span>
+      <strong id="tour-title" class="tour-title">第一幕｜降生當夜・伯利恆簡陋馬槽</strong>
+      <div class="tour-actions">
+        <button type="button" id="btn-tour-next" class="tour-action-btn">下一幕 ▸</button>
+        <button type="button" id="btn-tour-stop" class="tour-action-btn stop">結束導覽 ✕</button>
+      </div>
+    </div>
+    <p id="tour-caption" class="tour-caption"></p>
+    <div class="tour-progress-track" aria-hidden="true">
+      <div id="tour-progress-fill" class="tour-progress-fill"></div>
+    </div>
+  </section>
+
+  <!-- 全島點亮 10 秒壓軸大秀無遮擋頂部橫幅 -->
+  <section id="finale-banner" aria-label="12 島全數點亮慶典大秀" hidden>
+    <div class="finale-banner-inner">
+      <span class="finale-banner-badge">🎆 全島點燈大秀</span>
+      <strong id="finale-banner-title" class="finale-banner-title">12 座十字架島嶼全數點亮・伯利恆之星榮光匯聚</strong>
+      <button type="button" id="btn-finale-skip" class="finale-skip-btn">觀看紀念賀卡 ▸</button>
+    </div>
+  </section>
+
+  <!-- 側欄收合時的展開按鈕 -->
+  <button id="sidebar-toggle" type="button" title="展開十字架導覽面板" aria-label="展開十字架導覽面板">✝️ 12 島導覽</button>
+
+  <!-- 右側三頁籤整合面板（手機/平板自動轉為三段底部抽屜） -->
+  <aside id="sidebar" aria-label="十字架 12 島導覽與祝福中心">
+    <div class="sidebar-header">
+      <div id="sheet-grabber" class="sheet-grabber" aria-label="行動版抽屜高度控制">
+        <div class="sheet-pill-handle" aria-hidden="true"></div>
+        <div class="sheet-stage-row">
+          <span class="sheet-brand-mini">✝️ 伯利恆十字架 12 島</span>
+          <div class="sheet-stage-btns" role="group" aria-label="切換閱讀高度">
+            <button type="button" class="sheet-stage-btn" data-sheet-stage="peek">🔽 看 3D</button>
+            <button type="button" class="sheet-stage-btn active" data-sheet-stage="half">⏹️ 半開</button>
+            <button type="button" class="sheet-stage-btn" data-sheet-stage="full">🔼 全螢幕</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-title-row">
+        <div class="sidebar-title">
+          <span>✝️ 十字架祝福導覽</span>
+          <span id="backend-mode-badge" class="mode-badge">本機展示模式</span>
+        </div>
+        <button id="sidebar-collapse" class="sidebar-collapse-btn" type="button" title="收合側邊面板">收合 ▸</button>
+      </div>
+
+      <div class="sidebar-tabs" role="tablist" aria-label="導覽功能頁籤">
+        <button type="button" id="tab-islands" class="tab-btn" role="tab" aria-selected="true" data-tab="islands">🏝️ 12 島單位 (17)</button>
+        <button type="button" id="tab-stories" class="tab-btn" role="tab" aria-selected="false" data-tab="stories">🌟 聖經人物</button>
+        <button type="button" id="tab-progress" class="tab-btn" role="tab" aria-selected="false" data-tab="progress">🧭 祝福足跡</button>
+      </div>
+    </div>
+
+    <!-- 頁籤 1：十字架 12 島與 17 棟單位建築 -->
+    <section id="panel-islands" class="tab-panel" role="tabpanel" aria-labelledby="tab-islands" tabindex="0">
+      <div class="filter-bar">
+        <div class="search-box">
+          <input id="building-search" type="search" placeholder="搜尋單位或系所（如：校牧室、醫學系、護理）..." aria-label="搜尋校內單位或系所" />
+          <button id="search-clear" class="search-clear" type="button" title="清除搜尋" aria-label="清除搜尋">✕</button>
+        </div>
+        <div id="island-chips" class="island-chips" role="group" aria-label="依島嶼編號篩選"></div>
+      </div>
+      <div id="buildings-list" class="panel-scroll"></div>
+    </section>
+
+    <!-- 頁籤 2：聖經時代人物與 1 號島馬槽故事 -->
+    <section id="panel-stories" class="tab-panel" role="tabpanel" aria-labelledby="tab-stories" hidden>
+      <div id="stories-list" class="panel-scroll"></div>
+    </section>
+
+    <!-- 頁籤 3：個人 12 島點亮進度與統計摘要 -->
+    <section id="panel-progress" class="tab-panel" role="tabpanel" aria-labelledby="tab-progress" hidden>
+      <div id="progress-content" class="panel-scroll"></div>
+    </section>
+  </aside>
+
+  <!-- 左下角單位詳情與一鍵祝福卡片（手機整合為單一抽屜） -->
+  <article id="detail" aria-live="polite" hidden>
+    <div id="detail-sheet-grabber" class="detail-sheet-header">
+      <button id="detail-back" class="detail-back-btn" type="button">← 返回目錄</button>
+      <div class="sheet-pill-handle" aria-hidden="true"></div>
+      <button id="detail-expand-toggle" class="detail-expand-btn" type="button">🔼 全螢幕閱讀</button>
+    </div>
+
+    <div class="detail-top">
+      <div id="detail-icon-box" class="detail-icon-box" aria-hidden="true">🏛️</div>
+      <div class="detail-headings">
+        <div class="detail-badge-row">
+          <span id="detail-island-badge" class="detail-island-badge">01 號島</span>
+          <span id="detail-excel-badge" class="detail-code">E7</span>
+        </div>
+        <h2 id="detail-title" class="detail-title">單位名稱</h2>
+        <div id="detail-who" class="detail-who">第一階單位</div>
+      </div>
+      <button id="detail-close" class="detail-close" type="button" title="關閉卡片 (Esc)" aria-label="關閉卡片">✕</button>
+    </div>
+
+    <div class="detail-body">
+      <p id="detail-plain" class="detail-plain"></p>
+
+      <!-- 9/10/11 學院島專屬：二階系所切換區 -->
+      <div id="detail-dept-switcher" class="detail-dept-switcher" hidden>
+        <div class="dept-switcher-title">✨ 選擇要獻上祝福的層級或系所：</div>
+        <div id="detail-dept-pills" class="detail-dept-pills"></div>
+        <p id="detail-dept-desc" class="detail-dept-desc"></p>
+      </div>
+
+      <!-- 聖誕固定祝福按鈕互動區 -->
+      <div id="detail-blessing-box" class="detail-blessing-box">
+        <div class="blessing-header-row">
+          <span class="blessing-target-label">為 <strong id="blessing-target-name">本單位</strong> 送上祝福</span>
+          <span class="blessing-count-pill">🌟 已累計 <strong id="blessing-target-count">0</strong> 份祝福</span>
+        </div>
+        <div id="blessing-buttons" class="blessing-buttons"></div>
+        <p id="blessing-inline-status" class="blessing-inline-status" role="status"></p>
+      </div>
+
+      <!-- 聖經角色／馬槽故事專屬行動區 -->
+      <div id="detail-story-box" class="detail-story-box" hidden>
+        <div id="detail-story-pause-note" class="story-pause-note" hidden>⏸ 已暫停該人物巡禮動作供您細賞，關閉卡片後將繼續行動。</div>
+        <blockquote id="detail-story-verse" class="detail-story-verse"></blockquote>
+        <div id="detail-story-verses" class="story-verses-list" hidden></div>
+        <div class="story-actions">
+          <button type="button" id="btn-story-manger" class="story-action-btn">🌟 飛往 1 號島馬槽</button>
+          <button type="button" id="btn-story-tour" class="story-action-btn primary">✨ 播放伯利恆之夜導覽</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-footer">
+      <div class="detail-nav-btns">
+        <button id="detail-prev" class="detail-nav-btn" type="button">◀ 上一單位</button>
+        <button id="detail-next" class="detail-nav-btn" type="button">下一單位 ▶</button>
+      </div>
+      <a id="detail-official-link" class="detail-official-link" href="https://www.mmu.edu.tw/" target="_blank" rel="noopener">單位官網 ↗</a>
+    </div>
+  </article>
+
+  <!-- 原生 <dialog> 1：歡迎開場卡片（解鎖 3 首 MP3 自動播放） -->
+  <dialog id="splash-dialog" aria-labelledby="splash-title">
+    <div class="dialog-card splash-card">
+      <div class="splash-star" aria-hidden="true">✦</div>
+      <h1 id="splash-title">伯利恆十字架 3D 聖誕互動島</h1>
+      <p class="dialog-lead">
+        歡迎來到馬偕醫學大學聖誕特別企劃！沿著 <strong>12 座十字架島嶼</strong>，造訪 1 號島耶穌降生馬槽與各學院處室，聆聽慶典樂音，為師長與同儕送上一句溫暖祝福。
+      </p>
+      <div class="splash-highlights">
+        <span>✝️ 12 座十字架校務與學院島</span>
+        <span>🌟 1 號島馬槽與聖經人物巡禮</span>
+        <span>🎵 3 首原創慶典配樂與歌詞</span>
+        <span>💌 預設祝福按鈕即時統計</span>
+      </div>
+      <p class="splash-credit">
+        3D 島嶼互動架構參考 <strong>沈柏洋「HEART 政策島」</strong>（<a href="https://puma.taipei/heart-island" target="_blank" rel="noopener">puma.taipei/heart-island</a>）輕量化程序化建模理念延伸製作
+      </p>
+      <form method="dialog" class="splash-actions">
+        <button type="submit" value="music" class="dialog-primary-btn" autofocus>✨ 點亮伯利恆之星・開啟音樂進入</button>
+        <button type="submit" value="mute" class="dialog-secondary-btn">靜音進入探索</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 原生 <dialog> 2：慶典曲目切換與完整歌詞視窗 -->
+  <dialog id="lyrics-dialog" closedby="any" aria-labelledby="lyrics-title">
+    <div class="dialog-card lyrics-card">
+      <div class="dialog-header">
+        <h1 id="lyrics-title">🎵 聖誕慶典配樂與歌詞</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="dialog-x-btn" aria-label="關閉歌詞視窗">✕</button>
+        </form>
+      </div>
+      <div id="lyrics-track-tabs" class="lyrics-track-tabs" role="group" aria-label="選擇播放曲目"></div>
+      <div class="lyrics-meta">
+        <span id="lyrics-style-badge" class="lyrics-style-badge"></span>
+        <p id="lyrics-concept" class="lyrics-concept"></p>
+      </div>
+      <pre id="lyrics-body" class="lyrics-body"></pre>
+      <form method="dialog" class="dialog-footer-actions">
+        <button type="submit" value="close" class="dialog-primary-btn" autofocus>返回 3D 聖誕島</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 原生 <dialog> 3：操作說明與後台狀態視窗 -->
+  <dialog id="help-dialog" closedby="any" aria-labelledby="help-title">
+    <div class="dialog-card help-card">
+      <div class="dialog-header">
+        <h1 id="help-title">🌟 伯利恆十字架 3D 聖誕島 — 操作指南</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="dialog-x-btn" aria-label="關閉說明視窗">✕</button>
+        </form>
+      </div>
+      <p class="help-credit-box">
+        <strong>💡 設計架構參考來源：</strong>本網站 3D 微縮島嶼互動與零外部模型程序化建模架構，係參考 <strong>沈柏洋（Puma）「HEART 政策島」</strong>（<a href="https://puma.taipei/heart-island" target="_blank" rel="noopener">https://puma.taipei/heart-island</a>）之輕量化 Three.js 設計概念，經技術剖析後結合馬偕醫學大學 12 座十字架島嶼配置與伯利恆聖誕降生故事延伸重製，僅供校園慶祝、教育推廣與技術交流使用。
+      </p>
+      <div class="help-grid">
+        <div class="help-item">
+          <strong>🖱️ 3D 視角操作</strong>
+          <span>滑鼠左鍵拖曳旋轉、右鍵平移、滾輪縮放；手機支援單指旋轉與雙指縮放。</span>
+        </div>
+        <div class="help-item">
+          <strong>💌 點亮單位祝福</strong>
+          <span>點擊任一建築或學院側翼，選擇 6 顆預設聖誕祝福語之一送出，即觸發星光粒子飛向 1 號島。</span>
+        </div>
+        <div class="help-item">
+          <strong>🏛️ 學院島二階系所</strong>
+          <span>9、10、11 號學院島以單棟複合建築呈現多系所，可於卡片內切換祝福「全院」或「單一系所」。</span>
+        </div>
+        <div class="help-item">
+          <strong>✨ 聖經人物與導覽</strong>
+          <span>點擊牧羊人、東方三博士或天使可看聖經故事，或點擊「✨ 伯利恆之夜導覽」自動運鏡欣賞 4 幕故事。</span>
+        </div>
+      </div>
+      <div class="help-status-box">
+        <div><strong>目前統計模式：</strong><span id="help-backend-status">偵測中...</span></div>
+        <div class="help-links">
+          <a href="https://www.mmu.edu.tw/" target="_blank" rel="noopener">馬偕醫學大學官網 ↗</a>
+          <a href="https://puma.taipei/heart-island" target="_blank" rel="noopener">參考架構：沈柏洋 HEART 政策島 ↗</a>
+        </div>
+      </div>
+      <form method="dialog" class="dialog-footer-actions">
+        <button type="submit" value="close" class="dialog-primary-btn" autofocus>繼續探索</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 原生 <dialog> 4：集滿 12 島點亮慶祝賀卡 -->
+  <dialog id="celebration-dialog" closedby="any" aria-labelledby="celebration-title">
+    <div class="dialog-card celebration-card">
+      <div class="splash-star" aria-hidden="true">🎆</div>
+      <h1 id="celebration-title">恭喜您！已點亮全部 12 座十字架島嶼</h1>
+      <p class="dialog-lead">
+        您已走遍伯利恆十字架的每個角落，將愛與祝福帶進馬偕醫學大學的每一個處室與學院。願伯利恆之星與聖誕極光在新的一年繼續照亮您與身邊的每一位同行者！
+      </p>
+      <div class="celebration-stats-row">
+        <span class="celebration-stat-chip">📅 點亮日期：<strong id="celebration-date">—</strong></span>
+        <span class="celebration-stat-chip">🌟 全校累計：<strong id="celebration-total-count">0</strong> 份祝福</span>
+      </div>
+      <div class="celebration-signer-box">
+        <label for="celebration-signer" class="celebration-signer-label">✍️ 紀念賀卡署名（選填，預設「伯利恆同行者」）</label>
+        <input id="celebration-signer" class="celebration-signer-input" type="text" maxlength="20" placeholder="伯利恆同行者" autocomplete="name" />
+        <span class="celebration-signer-hint">此署名僅於您的瀏覽器本機繪製紀念 PNG 圖卡使用，絕不上傳雲端。</span>
+      </div>
+      <div class="celebration-actions">
+        <button type="button" id="btn-download-card" class="dialog-primary-btn">📸 下載 12 島點燈紀念賀卡（PNG）</button>
+        <button type="button" id="btn-dialog-replay-finale" class="dialog-secondary-btn">🎆 再看一次點燈大秀</button>
+        <form method="dialog" class="dialog-footer-actions">
+          <button type="submit" value="close" class="dialog-ghost-btn" autofocus>帶著祝福繼續漫步</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 持久／可關閉通知容器 + 預建無障礙 Live Region -->
+  <div id="toast-region" role="region" aria-label="祝福通知"></div>
+  <p class="sr-only">畫面狀態通知</p>
+  <div id="aria-live-region" class="sr-only" aria-live="polite"></div>
+
+  <!-- 本地打包 Three.js (zero-CORS) 與網站主引擎 -->
+  <script src="./vendor/three-bundle.js"></script>
+  <script src="./xmas-data.js"></script>
+  <script src="./xmas-app.js"></script>
+</body>
+</html>
