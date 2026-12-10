@@ -1352,8 +1352,9 @@
     const auroraMeshes = [];
     const auroraGroup = new THREE.Group();
     [
-      { w: 230, h: 36, y: 54, z: -56, rotY: 0.14, basePhase: 0 },
-      { w: 205, h: 32, y: 63, z: -18, rotY: -0.22, basePhase: 2.1 }
+      { w: 280, h: 46, y: 54, z: -64, rotY: 0.14, basePhase: 0 },
+      { w: 250, h: 40, y: 65, z: -8, rotY: -0.20, basePhase: 2.1 },
+      { w: 240, h: 36, y: 58, z: 58, rotY: 0.18, basePhase: 4.0 }
     ].forEach((spec) => {
       const geo = new THREE.PlaneGeometry(spec.w, spec.h, 32, 2);
       const posAttr = geo.attributes.position;
@@ -1384,13 +1385,13 @@
     });
     envGroup.add(auroraGroup);
 
-    const snowCount = 680;
+    const snowCount = 1100;
     const snowPos = new Float32Array(snowCount * 3);
     const snowSpeeds = new Float32Array(snowCount);
     for (let i = 0; i < snowCount; i++) {
-      snowPos[i * 3] = (Math.random() - 0.5) * 180;
-      snowPos[i * 3 + 1] = Math.random() * 58 + 2;
-      snowPos[i * 3 + 2] = (Math.random() - 0.35) * 230 + 30;
+      snowPos[i * 3] = (Math.random() - 0.5) * 220;
+      snowPos[i * 3 + 1] = Math.random() * 70 + 2;
+      snowPos[i * 3 + 2] = -75 + Math.random() * 240;
       snowSpeeds[i] = 2.6 + Math.random() * 3.8;
     }
     const snowGeo = new THREE.BufferGeometry();
@@ -1398,7 +1399,7 @@
     const snowMat = new THREE.PointsMaterial({
       map: makeSnowSpriteTexture(),
       color: 0xfef08a,
-      size: 1.55,
+      size: 2.1,
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
@@ -1424,8 +1425,8 @@
         auroraMeshes.forEach((mesh, idx) => {
           mesh.visible = showAurora;
           if (!showAurora) return;
-          const baseOp = idx === 0 ? 0.42 : 0.32;
-          auroraMats[idx].opacity = Math.min(0.68, radiantCurrent * baseOp);
+          const baseOp = idx === 0 ? 0.52 : (idx === 1 ? 0.42 : 0.34);
+          auroraMats[idx].opacity = Math.min(0.82, radiantCurrent * baseOp);
           if (!prefersReducedMotion) {
             const posAttr = mesh.geometry.attributes.position;
             const origZ = mesh.geometry.userData.origZ;
@@ -1440,13 +1441,13 @@
 
         goldSnow.visible = showAurora;
         if (showAurora) {
-          snowMat.opacity = Math.min(0.88, radiantCurrent * 0.72);
+          snowMat.opacity = Math.min(0.94, radiantCurrent * 0.78);
           if (!prefersReducedMotion) {
             const sAttr = snowGeo.getAttribute('position');
             for (let i = 0; i < snowCount; i++) {
               let sy = sAttr.getY(i) - snowSpeeds[i] * dt;
               const sx = sAttr.getX(i) + Math.sin(t * 0.8 + i) * 0.4 * dt;
-              if (sy < 0.8) sy = 60;
+              if (sy < 0.8) sy = 72;
               sAttr.setX(i, sx);
               sAttr.setY(i, sy);
             }
@@ -2119,8 +2120,11 @@
   function createStarParticles(scene) {
     const activeFlights = [];
     const bursts = [];
+    const convergenceBeams = [];
     const rockets = [];
     const shockwaves = [];
+    const domes = [];
+    const flashes = [];
 
     function makeSparkTexture() {
       const c = document.createElement('canvas');
@@ -2138,26 +2142,50 @@
       return tex;
     }
 
+    function makeShockwaveRingTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+      const rad = g.createRadialGradient(128, 128, 10, 128, 128, 127);
+      rad.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
+      rad.addColorStop(0.54, 'rgba(255, 240, 160, 0)');
+      rad.addColorStop(0.68, 'rgba(255, 232, 130, 0.34)');
+      rad.addColorStop(0.82, 'rgba(255, 244, 175, 0.72)');
+      rad.addColorStop(0.90, 'rgba(255, 255, 255, 1.0)');
+      rad.addColorStop(0.95, 'rgba(255, 232, 130, 0.75)');
+      rad.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+      g.fillStyle = rad;
+      g.fillRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const shockwaveTex = makeShockwaveRingTexture();
+
     // Single Pooled THREE.Points System for High-Performance Multi-Wave Fireworks (1 draw call)
-    const MAX_SPARKS = 1400;
+    const MAX_SPARKS = 4200;
     const sparkPositions = new Float32Array(MAX_SPARKS * 3);
     const sparkColors = new Float32Array(MAX_SPARKS * 3);
     const sparkVel = new Float32Array(MAX_SPARKS * 3);
     const sparkBaseCol = new Float32Array(MAX_SPARKS * 3);
     const sparkLife = new Float32Array(MAX_SPARKS);
     const sparkMaxLife = new Float32Array(MAX_SPARKS);
+    const sparkDrag = new Float32Array(MAX_SPARKS);
     for (let i = 0; i < MAX_SPARKS; i++) {
       sparkPositions[i * 3 + 1] = -9999;
+      sparkDrag[i] = 0.28;
     }
     const sparkGeo = new THREE.BufferGeometry();
     sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3));
     sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkColors, 3));
     const sparkMat = new THREE.PointsMaterial({
-      size: 1.45,
+      size: 2.45,
       map: makeSparkTexture(),
       vertexColors: true,
       transparent: true,
-      opacity: 0.96,
+      opacity: 0.98,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
@@ -2166,7 +2194,7 @@
     scene.add(sparkPoints);
     let sparkCursor = 0;
 
-    function allocSpark(x, y, z, vx, vy, vz, colObj, maxLife = 1.8) {
+    function allocSpark(x, y, z, vx, vy, vz, colObj, maxLife = 1.8, dragFactor = 0.28) {
       const idx = sparkCursor;
       sparkCursor = (sparkCursor + 1) % MAX_SPARKS;
       const i3 = idx * 3;
@@ -2184,6 +2212,7 @@
       sparkColors[i3 + 2] = colObj.b;
       sparkLife[idx] = maxLife;
       sparkMaxLife[idx] = maxLife;
+      sparkDrag[idx] = dragFactor;
     }
 
     function launchBlessingStar(fromPos, toPos = new THREE.Vector3(0, 11.8, 0), duration = 1150) {
@@ -2226,73 +2255,274 @@
       }
     }
 
-    function detonateFirework(pos, primaryHex, secondaryHex) {
-      const c1 = new THREE.Color(primaryHex);
-      const c2 = new THREE.Color(secondaryHex);
-      // Outer chrysanthemum shell (76 sparks)
-      for (let i = 0; i < 76; i++) {
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        const spd = 12 + Math.random() * 11;
-        allocSpark(
-          pos.x, pos.y, pos.z,
-          Math.sin(phi) * Math.cos(theta) * spd,
-          Math.cos(phi) * spd + 3.0,
-          Math.sin(phi) * Math.sin(theta) * spd,
-          i % 3 === 0 ? c2 : c1,
-          1.45 + Math.random() * 0.75
-        );
-      }
-      // Inner golden/secondary ring shell (34 sparks)
-      for (let i = 0; i < 34; i++) {
-        const angle = (i / 34) * Math.PI * 2;
-        const spd = 7.5 + Math.random() * 2.5;
-        allocSpark(
-          pos.x, pos.y, pos.z,
-          Math.cos(angle) * spd,
-          1.8 + (Math.random() - 0.5) * 3.0,
-          Math.sin(angle) * spd,
-          c2,
-          1.25 + Math.random() * 0.55
-        );
-      }
-    }
-
-    function launchFireworkRocket(originVec, apexY = 34, primaryHex = 0xfef08a, secondaryHex = 0xf43f5e, onDetonate = null) {
-      if (prefersReducedMotion) return;
-      const orb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.45, 8, 8),
-        new THREE.MeshBasicMaterial({ color: primaryHex })
-      );
-      orb.position.copy(originVec);
-      scene.add(orb);
-      rockets.push({
-        orb,
-        start: originVec.clone(),
-        apexY,
-        primaryHex,
-        secondaryHex,
-        onDetonate,
-        t0: performance.now(),
-        duration: 780 + Math.random() * 240
-      });
-    }
-
-    function spawnShockwaveRing(pos, maxScale = 44, duration = 1750) {
+    function spawnShockwaveRing(pos, maxScale = 44, duration = 1750, colorHex = 0xfef08a, opacityPeak = 0.96) {
       if (prefersReducedMotion) return;
       const mat = new THREE.MeshBasicMaterial({
-        color: 0xfef08a,
+        map: shockwaveTex,
+        color: colorHex,
         transparent: true,
-        opacity: 0.9,
+        opacity: opacityPeak,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
-      const mesh = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.15, 48), mat);
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
       mesh.rotation.x = -Math.PI / 2;
       mesh.position.copy(pos);
       scene.add(mesh);
-      shockwaves.push({ mesh, mat, maxScale, duration, t0: performance.now() });
+      shockwaves.push({ mesh, mat, maxScale, duration, opacityPeak, t0: performance.now() });
+    }
+
+    function spawnStarlightDome(pos, maxRadius = 115, duration = 1900, colorHex = 0xfef08a) {
+      if (prefersReducedMotion) return;
+      const mat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.48,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat);
+      mesh.position.copy(pos);
+      scene.add(mesh);
+      domes.push({ mesh, mat, maxRadius, duration, opacityPeak: 0.48, t0: performance.now() });
+    }
+
+    function launchConvergenceBeam(fromPos, toPos = new THREE.Vector3(0, 11.8, 0), colorHex = 0xfef08a, duration = 1250) {
+      if (prefersReducedMotion) return;
+      const horizDist = Math.hypot(fromPos.x - toPos.x, fromPos.z - toPos.z);
+      const isCenter = horizDist < 6;
+      let curve;
+      if (isCenter) {
+        curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(fromPos.x, Math.min(fromPos.y, 2.2), fromPos.z),
+          new THREE.Vector3(fromPos.x + 1.4, 5.4, fromPos.z + 1.1),
+          new THREE.Vector3(fromPos.x - 1.2, 8.6, fromPos.z - 0.9),
+          toPos.clone()
+        ]);
+      } else {
+        const mid = fromPos.clone().lerp(toPos, 0.5);
+        mid.y += 24 + Math.min(18, horizDist * 0.16);
+        curve = new THREE.QuadraticBezierCurve3(fromPos.clone(), mid, toPos.clone());
+      }
+
+      const tubeRadius = isCenter ? 0.78 : 0.56;
+      const tubeGeo = new THREE.TubeGeometry(curve, 36, tubeRadius, 8, false);
+      const totalIndices = tubeGeo.index ? tubeGeo.index.count : tubeGeo.attributes.position.count;
+      tubeGeo.setDrawRange(0, 0);
+      const tubeMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      tubeMesh.frustumCulled = false;
+      scene.add(tubeMesh);
+
+      const headGeo = new THREE.SphereGeometry(1.15, 10, 10);
+      const headMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const head = new THREE.Mesh(headGeo, headMat);
+
+      const haloGeo = new THREE.SphereGeometry(2.45, 10, 10);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const halo = new THREE.Mesh(haloGeo, haloMat);
+      head.add(halo);
+      head.position.copy(fromPos);
+      scene.add(head);
+
+      spawnShockwaveRing(fromPos.clone().setY(2.6), 16, 820, colorHex, 0.88);
+
+      convergenceBeams.push({
+        curve,
+        tubeMesh,
+        tubeGeo,
+        tubeMat,
+        totalIndices,
+        head,
+        headGeo,
+        headMat,
+        haloGeo,
+        haloMat,
+        toPos: toPos.clone(),
+        beamCol: new THREE.Color(colorHex),
+        t0: performance.now(),
+        duration,
+        holdEnd: duration + 1350,
+        fadeDur: 900,
+        arrived: false
+      });
+    }
+
+    function detonateFirework(pos, primaryHex, secondaryHex, style = 'chrysanthemum', scale = 1.0) {
+      const c1 = new THREE.Color(primaryHex);
+      const c2 = new THREE.Color(secondaryHex);
+      const whiteGold = new THREE.Color(0xffffff);
+
+      const flashMat = new THREE.MeshBasicMaterial({
+        color: primaryHex,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const flashMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 10), flashMat);
+      flashMesh.position.copy(pos);
+      scene.add(flashMesh);
+      flashes.push({ mesh: flashMesh, mat: flashMat, maxScale: 9.5 * scale, duration: 340, t0: performance.now() });
+
+      if (style === 'willow') {
+        for (let i = 0; i < 145; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const spd = (16 + Math.random() * 14) * scale;
+          allocSpark(
+            pos.x, pos.y, pos.z,
+            Math.sin(phi) * Math.cos(theta) * spd,
+            Math.cos(phi) * spd + 3.8,
+            Math.sin(phi) * Math.sin(theta) * spd,
+            i % 4 === 0 ? c2 : c1,
+            2.3 + Math.random() * 0.9,
+            0.44
+          );
+        }
+        for (let i = 0; i < 35; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const spd = (8 + Math.random() * 6) * scale;
+          allocSpark(
+            pos.x, pos.y, pos.z,
+            Math.sin(phi) * Math.cos(theta) * spd,
+            Math.cos(phi) * spd + 2.0,
+            Math.sin(phi) * Math.sin(theta) * spd,
+            whiteGold,
+            1.4 + Math.random() * 0.5,
+            0.28
+          );
+        }
+      } else if (style === 'ring_star') {
+        const tilt = (Math.random() - 0.5) * 0.85;
+        const cosT = Math.cos(tilt);
+        const sinT = Math.sin(tilt);
+        for (let i = 0; i < 90; i++) {
+          const isOuter = i < 52;
+          const angle = ((isOuter ? i : i - 52) / (isOuter ? 52 : 38)) * Math.PI * 2;
+          const spd = (isOuter ? 19 : 13) * scale;
+          const rx = Math.cos(angle) * spd;
+          const ry = isOuter ? Math.sin(angle) * spd * sinT : -Math.sin(angle) * spd * sinT;
+          const rz = Math.sin(angle) * spd * cosT;
+          allocSpark(
+            pos.x, pos.y, pos.z,
+            rx,
+            ry + 2.6,
+            rz,
+            isOuter ? c1 : c2,
+            1.7 + Math.random() * 0.6,
+            0.28
+          );
+        }
+        for (let i = 0; i < 95; i++) {
+          const ray = i % 12;
+          const theta = (ray / 12) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+          const phi = ((ray % 3) - 1) * 0.55 + Math.PI / 2 + (Math.random() - 0.5) * 0.18;
+          const spd = (14 + Math.random() * 16) * scale;
+          allocSpark(
+            pos.x, pos.y, pos.z,
+            Math.sin(phi) * Math.cos(theta) * spd,
+            Math.cos(phi) * spd + 2.5,
+            Math.sin(phi) * Math.sin(theta) * spd,
+            i % 5 === 0 ? whiteGold : (i % 2 === 0 ? c2 : c1),
+            1.6 + Math.random() * 0.7,
+            0.26
+          );
+        }
+      } else {
+        for (let i = 0; i < 125; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const spd = (18 + Math.random() * 15) * scale;
+          allocSpark(
+            pos.x, pos.y, pos.z,
+            Math.sin(phi) * Math.cos(theta) * spd,
+            Math.cos(phi) * spd + 3.2,
+            Math.sin(phi) * Math.sin(theta) * spd,
+            i % 3 === 0 ? c2 : c1,
+            1.75 + Math.random() * 0.8,
+            0.28
+          );
+        }
+        for (let i = 0; i < 50; i++) {
+          const angle = (i / 50) * Math.PI * 2;
+          const spd = (11 + Math.random() * 4.5) * scale;
+          allocSpark(
+            pos.x, pos.y, pos.z,
+            Math.cos(angle) * spd,
+            2.2 + (Math.random() - 0.5) * 4.0,
+            Math.sin(angle) * spd,
+            c2,
+            1.45 + Math.random() * 0.65,
+            0.28
+          );
+        }
+        for (let i = 0; i < 20; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const spd = (5 + Math.random() * 4) * scale;
+          allocSpark(
+            pos.x, pos.y, pos.z,
+            Math.sin(phi) * Math.cos(theta) * spd,
+            Math.cos(phi) * spd + 1.5,
+            Math.sin(phi) * Math.sin(theta) * spd,
+            whiteGold,
+            1.2 + Math.random() * 0.45,
+            0.28
+          );
+        }
+      }
+    }
+
+    function launchFireworkRocket(originVec, apexY = 44, primaryHex = 0xfef08a, secondaryHex = 0xf43f5e, onDetonate = null, style = 'chrysanthemum', scale = 1.0) {
+      if (prefersReducedMotion) return;
+      const orbGeo = new THREE.SphereGeometry(0.85, 8, 8);
+      const orbMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const orb = new THREE.Mesh(orbGeo, orbMat);
+
+      const haloGeo = new THREE.SphereGeometry(1.85, 8, 8);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: primaryHex,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const halo = new THREE.Mesh(haloGeo, haloMat);
+      orb.add(halo);
+      orb.position.copy(originVec);
+      scene.add(orb);
+      rockets.push({
+        orb,
+        orbGeo,
+        orbMat,
+        haloGeo,
+        haloMat,
+        start: originVec.clone(),
+        apexY,
+        primaryHex,
+        secondaryHex,
+        style,
+        scale,
+        onDetonate,
+        t0: performance.now(),
+        duration: 760 + Math.random() * 220
+      });
     }
 
     function update(dt = 0.016) {
@@ -2322,6 +2552,70 @@
         }
       }
 
+      // 12-Island Convergence Light Beams & Comet Heads
+      const whiteCol = new THREE.Color(0xffffff);
+      for (let i = convergenceBeams.length - 1; i >= 0; i--) {
+        const cb = convergenceBeams[i];
+        const elapsedMs = now - cb.t0;
+        if (!cb.arrived) {
+          const u = Math.min(1, elapsedMs / cb.duration);
+          const ease = 1 - Math.pow(1 - u, 2);
+          cb.tubeGeo.setDrawRange(0, Math.floor(cb.totalIndices * ease));
+          if (cb.head) {
+            cb.curve.getPointAt(ease, cb.head.position);
+            for (let s = 0; s < 3; s++) {
+              allocSpark(
+                cb.head.position.x + (Math.random() - 0.5) * 1.4,
+                cb.head.position.y + (Math.random() - 0.5) * 1.4,
+                cb.head.position.z + (Math.random() - 0.5) * 1.4,
+                (Math.random() - 0.5) * 4.5,
+                (Math.random() - 0.5) * 4.5,
+                (Math.random() - 0.5) * 4.5,
+                s === 0 ? whiteCol : cb.beamCol,
+                0.55 + Math.random() * 0.35,
+                0.32
+              );
+            }
+          }
+          if (u >= 1) {
+            cb.arrived = true;
+            cb.tubeGeo.setDrawRange(0, cb.totalIndices);
+            if (cb.head) {
+              scene.remove(cb.head);
+              cb.headGeo.dispose();
+              cb.headMat.dispose();
+              cb.haloGeo.dispose();
+              cb.haloMat.dispose();
+              cb.head = null;
+            }
+            for (let k = 0; k < 42; k++) {
+              const theta = Math.random() * Math.PI * 2;
+              const phi = Math.acos(2 * Math.random() - 1);
+              const spd = 6 + Math.random() * 11;
+              allocSpark(
+                cb.toPos.x, cb.toPos.y, cb.toPos.z,
+                Math.sin(phi) * Math.cos(theta) * spd,
+                Math.cos(phi) * spd + 2.0,
+                Math.sin(phi) * Math.sin(theta) * spd,
+                k % 2 === 0 ? whiteCol : cb.beamCol,
+                0.95 + Math.random() * 0.45,
+                0.30
+              );
+            }
+            spawnShockwaveRing(cb.toPos, 18, 650, 0xffffff, 0.72);
+          }
+        } else if (elapsedMs > cb.holdEnd) {
+          const fadeU = Math.min(1, (elapsedMs - cb.holdEnd) / cb.fadeDur);
+          cb.tubeMat.opacity = 0.88 * (1 - fadeU);
+          if (fadeU >= 1) {
+            scene.remove(cb.tubeMesh);
+            cb.tubeGeo.dispose();
+            cb.tubeMat.dispose();
+            convergenceBeams.splice(i, 1);
+          }
+        }
+      }
+
       // Ascending firework rockets
       const trailCol = new THREE.Color(0xfef08a);
       for (let i = rockets.length - 1; i >= 0; i--) {
@@ -2333,22 +2627,27 @@
           r.start.y + (r.apexY - r.start.y) * ease,
           r.start.z
         );
-        if (Math.random() < 0.75) {
+        for (let t = 0; t < 2; t++) {
           allocSpark(
-            r.orb.position.x + (Math.random() - 0.5) * 0.3,
-            r.orb.position.y - 0.2,
-            r.orb.position.z + (Math.random() - 0.5) * 0.3,
-            (Math.random() - 0.5) * 1.4,
-            -3.0,
-            (Math.random() - 0.5) * 1.4,
+            r.orb.position.x + (Math.random() - 0.5) * 0.5,
+            r.orb.position.y - 0.3,
+            r.orb.position.z + (Math.random() - 0.5) * 0.5,
+            (Math.random() - 0.5) * 2.2,
+            -4.5 - Math.random() * 2.0,
+            (Math.random() - 0.5) * 2.2,
             trailCol,
+            0.42,
             0.35
           );
         }
         if (u >= 1) {
-          detonateFirework(r.orb.position, r.primaryHex, r.secondaryHex);
+          detonateFirework(r.orb.position, r.primaryHex, r.secondaryHex, r.style, r.scale);
           if (typeof r.onDetonate === 'function') r.onDetonate();
           scene.remove(r.orb);
+          r.orbGeo.dispose();
+          r.orbMat.dispose();
+          r.haloGeo.dispose();
+          r.haloMat.dispose();
           rockets.splice(i, 1);
         }
       }
@@ -2356,7 +2655,6 @@
       // Pooled firework sparks simulation
       let anySparkAlive = false;
       const stepDt = Math.min(0.05, dt);
-      const drag = Math.pow(0.28, stepDt);
       for (let i = 0; i < MAX_SPARKS; i++) {
         if (sparkLife[i] <= 0) continue;
         anySparkAlive = true;
@@ -2369,6 +2667,7 @@
           sparkColors[i3 + 2] = 0;
           continue;
         }
+        const drag = Math.pow(sparkDrag[i], stepDt);
         sparkVel[i3] *= drag;
         sparkVel[i3 + 1] = sparkVel[i3 + 1] * drag - 7.8 * stepDt;
         sparkVel[i3 + 2] *= drag;
@@ -2376,23 +2675,24 @@
         sparkPositions[i3 + 1] += sparkVel[i3 + 1] * stepDt;
         sparkPositions[i3 + 2] += sparkVel[i3 + 2] * stepDt;
         const fade = Math.max(0, sparkLife[i] / sparkMaxLife[i]);
-        const bright = fade * fade;
+        const twinkle = fade < 0.65 ? (0.78 + 0.22 * Math.sin(now * 0.024 + i * 1.73)) : 1.0;
+        const bright = fade * fade * twinkle;
         sparkColors[i3] = sparkBaseCol[i3] * bright;
         sparkColors[i3 + 1] = sparkBaseCol[i3 + 1] * bright;
         sparkColors[i3 + 2] = sparkBaseCol[i3 + 2] * bright;
       }
-      if (anySparkAlive || rockets.length > 0) {
+      if (anySparkAlive || rockets.length > 0 || convergenceBeams.length > 0) {
         sparkGeo.attributes.position.needsUpdate = true;
         sparkGeo.attributes.color.needsUpdate = true;
       }
 
-      // Golden shockwave rings
+      // Soft-feathered Full-World Shockwave Rings
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const sw = shockwaves[i];
         const u = Math.min(1, (now - sw.t0) / sw.duration);
         const ease = 1 - Math.pow(1 - u, 3);
         sw.mesh.scale.setScalar(1 + ease * sw.maxScale);
-        sw.mat.opacity = Math.max(0, (1 - u) * 0.85);
+        sw.mat.opacity = Math.max(0, Math.pow(1 - u, 1.35) * sw.opacityPeak);
         if (u >= 1) {
           scene.remove(sw.mesh);
           sw.mesh.geometry.dispose();
@@ -2400,9 +2700,47 @@
           shockwaves.splice(i, 1);
         }
       }
+
+      // Expanding Bethlehem Starlight Domes
+      for (let i = domes.length - 1; i >= 0; i--) {
+        const dm = domes[i];
+        const u = Math.min(1, (now - dm.t0) / dm.duration);
+        const ease = 1 - Math.pow(1 - u, 3);
+        dm.mesh.scale.setScalar(1 + ease * dm.maxRadius);
+        dm.mat.opacity = Math.max(0, Math.pow(1 - u, 1.8) * dm.opacityPeak);
+        if (u >= 1) {
+          scene.remove(dm.mesh);
+          dm.mesh.geometry.dispose();
+          dm.mat.dispose();
+          domes.splice(i, 1);
+        }
+      }
+
+      // Brief Sky Detonation Flashes
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        const fl = flashes[i];
+        const u = Math.min(1, (now - fl.t0) / fl.duration);
+        const ease = 1 - Math.pow(1 - u, 2);
+        fl.mesh.scale.setScalar(1.2 + ease * fl.maxScale);
+        fl.mat.opacity = Math.max(0, (1 - u) * 0.92);
+        if (u >= 1) {
+          scene.remove(fl.mesh);
+          fl.mesh.geometry.dispose();
+          fl.mat.dispose();
+          flashes.splice(i, 1);
+        }
+      }
     }
 
-    return { launchBlessingStar, spawnBurst, launchFireworkRocket, spawnShockwaveRing, update };
+    return {
+      launchBlessingStar,
+      launchConvergenceBeam,
+      spawnBurst,
+      launchFireworkRocket,
+      spawnShockwaveRing,
+      spawnStarlightDome,
+      update
+    };
   }
 
   /* ------------------------------------------------------------------------
@@ -3489,19 +3827,47 @@
   }
 
   /* ------------------------------------------------------------------------
-     16. 3-Track MP3 Audio Player & Lyrics Dialog
+     16. 3-Track Pure Instrumental MP3 Audio Player & Playlist Dialog
      ------------------------------------------------------------------------ */
   const audioEl = new Audio();
   audioEl.preload = 'metadata';
   let currentTrackIndex = 0;
   let audioPlaying = false;
+  let playlistSeeking = false;
+
+  function formatAudioTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return '0:00';
+    const total = Math.floor(sec);
+    const m = Math.floor(total / 60);
+    const s = String(total % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function syncPlaylistProgress(forceSlider = false) {
+    const tr = DATA.tracks[currentTrackIndex];
+    const curEl = document.getElementById('playlist-time-current');
+    const totEl = document.getElementById('playlist-time-total');
+    const seekEl = document.getElementById('playlist-seek');
+    if (curEl) curEl.textContent = formatAudioTime(audioEl.currentTime);
+    const hasDur = Number.isFinite(audioEl.duration) && audioEl.duration > 0;
+    if (totEl) totEl.textContent = hasDur ? formatAudioTime(audioEl.duration) : (tr ? tr.duration : '0:00');
+    if (seekEl && (!playlistSeeking || forceSlider)) {
+      seekEl.value = hasDur ? String(((audioEl.currentTime / audioEl.duration) * 100).toFixed(1)) : '0';
+    }
+  }
 
   function loadTrack(idx, autoPlay = false) {
     currentTrackIndex = (idx + DATA.tracks.length) % DATA.tracks.length;
     const tr = DATA.tracks[currentTrackIndex];
     audioEl.src = tr.src;
     document.getElementById('audio-track-label').textContent = `${tr.num} ${tr.title}`;
-    renderLyricsDialogContent();
+    const seekEl = document.getElementById('playlist-seek');
+    const curEl = document.getElementById('playlist-time-current');
+    const totEl = document.getElementById('playlist-time-total');
+    if (seekEl) seekEl.value = '0';
+    if (curEl) curEl.textContent = '0:00';
+    if (totEl) totEl.textContent = tr.duration || '0:00';
+    renderPlaylistDialogContent();
     if (autoPlay) {
       audioEl.play().then(() => {
         audioPlaying = true;
@@ -3522,6 +3888,16 @@
     icon.textContent = audioPlaying ? '⏸' : '▶';
     toggleBtn.classList.toggle('playing', audioPlaying);
     muteBtn.textContent = audioEl.muted ? '🔇' : '🔊';
+
+    const playlistToggle = document.getElementById('btn-playlist-toggle');
+    if (playlistToggle) {
+      playlistToggle.textContent = audioPlaying ? '⏸ 暫停' : '▶ 播放';
+      playlistToggle.classList.toggle('playing', audioPlaying);
+    }
+    const activeStatePill = document.querySelector('#playlist-track-list .playlist-track-btn.active .playlist-track-state');
+    if (activeStatePill) {
+      activeStatePill.textContent = audioPlaying ? '▶ 播放中' : '⏸ 已暫停';
+    }
   }
 
   function togglePlayPause() {
@@ -3544,25 +3920,49 @@
   audioEl.addEventListener('ended', () => {
     loadTrack(currentTrackIndex + 1, true);
   });
+  audioEl.addEventListener('timeupdate', () => syncPlaylistProgress(false));
+  audioEl.addEventListener('loadedmetadata', () => syncPlaylistProgress(false));
 
-  function renderLyricsDialogContent() {
-    const tabsEl = document.getElementById('lyrics-track-tabs');
+  function renderPlaylistDialogContent() {
+    const listEl = document.getElementById('playlist-track-list');
     const tr = DATA.tracks[currentTrackIndex];
-    tabsEl.innerHTML = DATA.tracks.map((t, i) => `
-      <button type="button" class="lyrics-tab-btn ${i === currentTrackIndex ? 'active' : ''}" data-track-idx="${i}">
-        ${t.num} 《${t.title}》
-      </button>
-    `).join('');
+    document.getElementById('playlist-style-badge').textContent = tr.styleLabel;
+    document.getElementById('playlist-now-title').textContent = `${tr.num} ${tr.title}`;
+    document.getElementById('playlist-now-en').textContent = tr.enTitle;
+    document.getElementById('playlist-concept').textContent = tr.concept;
 
-    tabsEl.querySelectorAll('.lyrics-tab-btn').forEach((btn) => {
+    listEl.innerHTML = DATA.tracks.map((t, i) => {
+      const isActive = i === currentTrackIndex;
+      const stateBadge = isActive
+        ? `<span class="playlist-track-state">${audioPlaying ? '▶ 播放中' : '⏸ 已暫停'}</span>`
+        : '';
+      return `
+        <button type="button" class="playlist-track-btn ${isActive ? 'active' : ''}" data-track-idx="${i}">
+          <span class="playlist-track-main">
+            <span class="playlist-track-title">${t.num} ${t.title}</span>
+            <span class="playlist-track-sub">${t.enTitle}</span>
+          </span>
+          <span class="playlist-track-meta">
+            ${stateBadge}
+            <span class="playlist-track-dur">${t.duration}</span>
+          </span>
+        </button>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('.playlist-track-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        loadTrack(Number(btn.dataset.trackIdx), true);
+        const idx = Number(btn.dataset.trackIdx);
+        if (idx === currentTrackIndex) {
+          togglePlayPause();
+        } else {
+          loadTrack(idx, true);
+        }
       });
     });
 
-    document.getElementById('lyrics-style-badge').textContent = tr.styleLabel;
-    document.getElementById('lyrics-concept').textContent = tr.concept;
-    document.getElementById('lyrics-body').textContent = tr.lyrics;
+    syncPlaylistProgress(true);
+    updateAudioUI();
   }
 
   loadTrack(0, false);
@@ -3588,9 +3988,15 @@
   let radiantCompleted = false;
   let finaleState = null;
   let chimeCtx = null;
+  let lastFireworkSfxAt = 0;
 
   function playFinaleAudioCue(cue) {
     if (audioEl.muted) return;
+    if (cue === 'firework') {
+      const nowMs = performance.now();
+      if (nowMs - lastFireworkSfxAt < 110) return;
+      lastFireworkSfxAt = nowMs;
+    }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {
@@ -3617,6 +4023,7 @@
           playTone(f, i * 0.19, 0.9, 0.065, 'triangle');
         });
       } else if (cue === 'climax') {
+        playTone(261.63, 0, 2.6, 0.08, 'sine');
         [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((f, i) => {
           playTone(f, i * 0.03, 2.2, 0.075, 'sine');
           playTone(f * 2, i * 0.03, 1.5, 0.03, 'triangle');
@@ -3666,7 +4073,6 @@
 
   function finishGrandFinale() {
     if (!finaleState) return;
-    const wasPreview = finaleState.isPreview;
     finaleState = null;
     document.body.classList.remove('finale-active');
     const banner = document.getElementById('finale-banner');
@@ -3674,6 +4080,8 @@
 
     activateRadiantCompletedState(true);
     world.manger.starMesh.scale.setScalar(1);
+    world.manger.starMesh.material.emissiveIntensity = 1.8;
+    world.manger.beamMesh.scale.set(1, 1, 1);
     world.manger.beamMesh.material.opacity = 0.11;
     renderProgressTab();
 
@@ -3693,8 +4101,8 @@
     if (banner) banner.hidden = false;
     if (bannerTitle) {
       bannerTitle.textContent = isReplay
-        ? '重溫伯利恆十字架・12 道星光匯聚天穹'
-        : '12 座十字架島嶼全數點亮・伯利恆之星榮光匯聚';
+        ? '重溫伯利恆十字架・12 道光束匯聚天穹'
+        : '12 座十字架島嶼全數點亮・伯利恆星光盛大匯聚';
     }
 
     if (prefersReducedMotion) {
@@ -3705,26 +4113,65 @@
       return;
     }
 
-    const offset = isMobileViewport() ? new THREE.Vector3(62, 82, 134) : new THREE.Vector3(68, 78, 132);
-    animateCameraTo(new THREE.Vector3(0, 6, 26), offset, 1800);
+    const offset = isMobileViewport() ? new THREE.Vector3(74, 96, 166) : new THREE.Vector3(78, 92, 162);
+    animateCameraTo(new THREE.Vector3(0, 12, 30), offset, 1850);
     playFinaleAudioCue('convergence');
 
-    const islandEntries = [...world.islandMap.values()];
+    // Sort outer cross arms -> Island 1 center so light beams surge inward majestically
+    const islandEntries = [...world.islandMap.values()].sort((a, b) => {
+      const da = Math.hypot(a.worldPos.x, a.worldPos.z);
+      const db = Math.hypot(b.worldPos.x, b.worldPos.z);
+      return db - da;
+    });
     const fireworkSchedule = [
-      { time: 2950, x: 0, z: 0, apex: 38, c1: 0xfef08a, c2: 0xf97316 },
-      { time: 3350, x: -38, z: -2, apex: 34, c1: 0x38bdf8, c2: 0xfef08a },
-      { time: 3650, x: 38, z: 2, apex: 35, c1: 0xf43f5e, c2: 0xfde047 },
-      { time: 4350, x: 0, z: -46, apex: 37, c1: 0x34d399, c2: 0xfef08a },
-      { time: 4700, x: 0, z: 54, apex: 38, c1: 0xf59e0b, c2: 0xf472b6 },
-      { time: 5100, x: 0, z: 96, apex: 36, c1: 0x60a5fa, c2: 0xffffff },
-      { time: 5650, x: -24, z: 24, apex: 40, c1: 0xfef08a, c2: 0x34d399 },
-      { time: 5950, x: 24, z: 24, apex: 40, c1: 0xfb7185, c2: 0xfef08a },
-      { time: 6450, x: 0, z: 126, apex: 37, c1: 0xa78bfa, c2: 0xfef08a },
-      { time: 6900, x: -48, z: 0, apex: 34, c1: 0xfde047, c2: 0x38bdf8 },
-      { time: 7150, x: 48, z: 0, apex: 34, c1: 0xf43f5e, c2: 0xffffff },
-      { time: 7550, x: 0, z: 0, apex: 44, c1: 0xffffff, c2: 0xf5c451 },
-      { time: 7850, x: -16, z: -22, apex: 39, c1: 0x34d399, c2: 0xfde047 },
-      { time: 8050, x: 16, z: 76, apex: 39, c1: 0xfb923c, c2: 0xfef08a }
+      // Wave 1 (2.65s - 3.15s): Center giant willow + East/West cross arms
+      { time: 2650, x: 0, z: 0, apex: 54, c1: 0xfef08a, c2: 0xf97316, style: 'willow', scale: 1.3 },
+      { time: 2950, x: -46, z: 0, apex: 42, c1: 0x38bdf8, c2: 0xfef08a, style: 'chrysanthemum', scale: 1.1 },
+      { time: 3150, x: 46, z: 0, apex: 42, c1: 0xf43f5e, c2: 0xfde047, style: 'chrysanthemum', scale: 1.1 },
+
+      // Wave 2 (3.50s - 4.15s): Full North-to-South Cross Spine Cascade
+      { time: 3500, x: 0, z: -50, apex: 44, c1: 0x34d399, c2: 0xfef08a, style: 'ring_star', scale: 1.15 },
+      { time: 3660, x: 0, z: -24, apex: 46, c1: 0xfef08a, c2: 0xffffff, style: 'chrysanthemum', scale: 1.1 },
+      { time: 3820, x: 0, z: 30, apex: 48, c1: 0xf59e0b, c2: 0xf472b6, style: 'ring_star', scale: 1.18 },
+      { time: 3980, x: 0, z: 78, apex: 46, c1: 0x60a5fa, c2: 0xffffff, style: 'chrysanthemum', scale: 1.15 },
+      { time: 4150, x: 0, z: 128, apex: 46, c1: 0xa78bfa, c2: 0xfef08a, style: 'willow', scale: 1.2 },
+
+      // Wave 3 (4.50s - 5.15s): Cross diagonals & flank ring-stars
+      { time: 4500, x: -32, z: -26, apex: 45, c1: 0xfef08a, c2: 0x34d399, style: 'ring_star', scale: 1.12 },
+      { time: 4660, x: 32, z: -26, apex: 45, c1: 0xfb7185, c2: 0xfef08a, style: 'ring_star', scale: 1.12 },
+      { time: 4820, x: -36, z: 42, apex: 47, c1: 0x38bdf8, c2: 0xffffff, style: 'chrysanthemum', scale: 1.15 },
+      { time: 4980, x: 36, z: 42, apex: 47, c1: 0xf59e0b, c2: 0xfde047, style: 'chrysanthemum', scale: 1.15 },
+      { time: 5150, x: 0, z: 52, apex: 52, c1: 0xf43f5e, c2: 0xffffff, style: 'ring_star', scale: 1.22 },
+
+      // Wave 4 (5.55s - 6.20s): Southern Academies Fan
+      { time: 5550, x: -24, z: 84, apex: 44, c1: 0x34d399, c2: 0xfef08a, style: 'chrysanthemum', scale: 1.1 },
+      { time: 5710, x: 24, z: 84, apex: 44, c1: 0x60a5fa, c2: 0xfde047, style: 'chrysanthemum', scale: 1.1 },
+      { time: 5870, x: 0, z: 106, apex: 50, c1: 0xfde047, c2: 0xf472b6, style: 'ring_star', scale: 1.22 },
+      { time: 6030, x: -30, z: 130, apex: 42, c1: 0xf43f5e, c2: 0xffffff, style: 'chrysanthemum', scale: 1.08 },
+      { time: 6200, x: 30, z: 130, apex: 42, c1: 0x38bdf8, c2: 0xfef08a, style: 'chrysanthemum', scale: 1.08 },
+
+      // Wave 5 (6.60s - 7.25s): High-altitude Weeping Willows framing the Cross
+      { time: 6600, x: -54, z: 6, apex: 49, c1: 0xfef08a, c2: 0xf59e0b, style: 'willow', scale: 1.2 },
+      { time: 6760, x: 54, z: 6, apex: 49, c1: 0xfef08a, c2: 0x38bdf8, style: 'willow', scale: 1.2 },
+      { time: 6920, x: 0, z: -44, apex: 52, c1: 0xfde047, c2: 0xffffff, style: 'willow', scale: 1.22 },
+      { time: 7080, x: 0, z: 24, apex: 56, c1: 0xfbbf24, c2: 0xf43f5e, style: 'willow', scale: 1.26 },
+      { time: 7250, x: 0, z: 118, apex: 48, c1: 0xfef08a, c2: 0xa78bfa, style: 'willow', scale: 1.2 },
+
+      // Wave 6 (7.60s - 8.10s): Rapid 4-corner Crescendo
+      { time: 7600, x: -42, z: -18, apex: 44, c1: 0x34d399, c2: 0xffffff, style: 'chrysanthemum', scale: 1.15 },
+      { time: 7760, x: 42, z: -18, apex: 44, c1: 0xf43f5e, c2: 0xfef08a, style: 'chrysanthemum', scale: 1.15 },
+      { time: 7930, x: -42, z: 68, apex: 44, c1: 0x38bdf8, c2: 0xfde047, style: 'ring_star', scale: 1.18 },
+      { time: 8100, x: 42, z: 68, apex: 44, c1: 0xa78bfa, c2: 0xffffff, style: 'ring_star', scale: 1.18 },
+
+      // Wave 7 (8.40s - 9.15s): Grand Finale Salvo Crest
+      { time: 8400, x: -54, z: 0, apex: 48, c1: 0xfde047, c2: 0x38bdf8, style: 'chrysanthemum', scale: 1.25 },
+      { time: 8450, x: 54, z: 0, apex: 48, c1: 0xf43f5e, c2: 0xffffff, style: 'chrysanthemum', scale: 1.25 },
+      { time: 8550, x: 0, z: -52, apex: 50, c1: 0x34d399, c2: 0xfef08a, style: 'ring_star', scale: 1.25 },
+      { time: 8650, x: 0, z: 64, apex: 52, c1: 0x60a5fa, c2: 0xfef08a, style: 'ring_star', scale: 1.25 },
+      { time: 8780, x: 0, z: 132, apex: 48, c1: 0xa78bfa, c2: 0xfde047, style: 'chrysanthemum', scale: 1.25 },
+      { time: 8900, x: -26, z: 28, apex: 54, c1: 0xfb923c, c2: 0xffffff, style: 'chrysanthemum', scale: 1.28 },
+      { time: 8960, x: 26, z: 28, apex: 54, c1: 0xf472b6, c2: 0xfef08a, style: 'chrysanthemum', scale: 1.28 },
+      { time: 9150, x: 0, z: 0, apex: 62, c1: 0xffffff, c2: 0xf5c451, style: 'willow', scale: 1.38 }
     ];
 
     finaleState = {
@@ -3732,9 +4179,10 @@
       start: performance.now(),
       isPreview,
       islandSent: new Array(islandEntries.length).fill(false),
+      islandWaveLit: new Array(islandEntries.length).fill(false),
       islandEntries,
       climaxTriggered: false,
-      bannerStage2: false,
+      finaleEchoWaveSent: false,
       rocketsSent: new Array(fireworkSchedule.length).fill(false),
       fireworkSchedule
     };
@@ -3744,35 +4192,64 @@
     if (!finaleState || finaleState.reduced) return;
     const tMs = now - finaleState.start;
 
-    // 0.15s - 1.7s: 12 islands launch converging gold star streams to Bethlehem Star
+    // 0.12s - 1.75s: All 12 islands ignite and project bright convergence beams to Island 1 Star
     finaleState.islandEntries.forEach((isl, idx) => {
-      if (!finaleState.islandSent[idx] && tMs >= 150 + idx * 125) {
+      if (!finaleState.islandSent[idx] && tMs >= 120 + idx * 115) {
         finaleState.islandSent[idx] = true;
-        isl.pRingMat.opacity = 0.85;
-        starFx.launchBlessingStar(isl.worldPos.clone().setY(3.2), new THREE.Vector3(0, 11.8, 0), 1250);
+        isl.pRingMat.opacity = 1.0;
+        const beamColor = isl.data && isl.data.color ? isl.data.color : 0xfef08a;
+        starFx.launchConvergenceBeam(isl.worldPos.clone().setY(3.2), new THREE.Vector3(0, 11.8, 0), beamColor, 1280);
       }
     });
 
-    // 2.2s: Star of Bethlehem golden climax + aurora veil + golden snow
+    // 2.20s: Bethlehem Star Climax -> Starlight Dome + 3 Full-World Shockwaves + 3 Aurora Curtains + 1,100 Gold Snow
     if (!finaleState.climaxTriggered && tMs >= 2200) {
       finaleState.climaxTriggered = true;
       playFinaleAudioCue('climax');
-      starFx.spawnShockwaveRing(new THREE.Vector3(0, 11.8, 0), 54, 1950);
+      starFx.spawnStarlightDome(new THREE.Vector3(0, 11.8, 0), 118, 1950, 0xfef08a);
+      starFx.spawnShockwaveRing(new THREE.Vector3(0, 6.5, 0), 185, 2600, 0xfef08a, 0.98);
       window.setTimeout(() => {
-        if (finaleState) starFx.spawnShockwaveRing(new THREE.Vector3(0, 11.8, 0), 42, 1650);
-      }, 280);
-      env.setRadiantLevel(1.38);
+        if (finaleState) starFx.spawnShockwaveRing(new THREE.Vector3(0, 11.8, 0), 172, 2450, 0x7dd3fc, 0.92);
+      }, 320);
+      window.setTimeout(() => {
+        if (finaleState) starFx.spawnShockwaveRing(new THREE.Vector3(0, 3.8, 0), 158, 2300, 0xfbbf24, 0.88);
+      }, 680);
+      env.setRadiantLevel(1.5);
       const bannerTitle = document.getElementById('finale-banner-title');
-      if (bannerTitle) bannerTitle.textContent = '✨ 伯利恆之星榮光綻放・聖誕極光與跨島煙火齊放 ✨';
+      if (bannerTitle) bannerTitle.textContent = '✨ 伯利恆星光響徹全島・聖誕極光與跨島大煙火齊放 ✨';
     }
 
-    if (tMs >= 2200 && tMs < 9500) {
-      const pulse = 1 + Math.sin(elapsed * 8) * 0.14;
-      world.manger.starMesh.scale.setScalar(1.38 * pulse);
-      world.manger.beamMesh.material.opacity = 0.24;
+    // Shockwave-synchronized ripple pulse as primary 185m wave reaches each island (2.2s - 4.8s)
+    if (tMs >= 2200 && tMs <= 4900) {
+      const waveU = Math.min(1, (tMs - 2200) / 2600);
+      const waveR = (1 - Math.pow(1 - waveU, 3)) * 185;
+      finaleState.islandEntries.forEach((isl, idx) => {
+        if (finaleState.islandWaveLit[idx]) return;
+        const islDist = Math.hypot(isl.worldPos.x, isl.worldPos.z);
+        if (waveR >= islDist) {
+          finaleState.islandWaveLit[idx] = true;
+          isl.pRingMat.opacity = 1.0;
+          starFx.spawnBurst(isl.worldPos.clone().setY(4.5), 10);
+        }
+      });
     }
 
-    // 2.9s - 8.1s: Multi-wave fireworks across Cross arms
+    // Echo shockwave when Wave 7 Grand Finale Salvo blooms (8.95s)
+    if (!finaleState.finaleEchoWaveSent && tMs >= 8950) {
+      finaleState.finaleEchoWaveSent = true;
+      playFinaleAudioCue('climax');
+      starFx.spawnShockwaveRing(new THREE.Vector3(0, 8.0, 0), 168, 2100, 0xfde047, 0.94);
+    }
+
+    if (tMs >= 2200 && tMs < 11350) {
+      const pulse = 1 + Math.sin(elapsed * 8.5) * 0.16;
+      world.manger.starMesh.scale.setScalar(1.95 * pulse);
+      world.manger.starMesh.material.emissiveIntensity = 4.2;
+      world.manger.beamMesh.scale.set(2.1, 1.35, 2.1);
+      world.manger.beamMesh.material.opacity = 0.42;
+    }
+
+    // 2.65s - 9.15s: 7-Wave Cross Fireworks (35 multi-style shells)
     finaleState.fireworkSchedule.forEach((fw, idx) => {
       if (!finaleState.rocketsSent[idx] && tMs >= fw.time) {
         finaleState.rocketsSent[idx] = true;
@@ -3781,12 +4258,14 @@
           fw.apex,
           fw.c1,
           fw.c2,
-          () => playFinaleAudioCue('firework')
+          () => playFinaleAudioCue('firework'),
+          fw.style,
+          fw.scale
         );
       }
     });
 
-    if (tMs >= 9600) {
+    if (tMs >= 11500) {
       finishGrandFinale();
     }
   }
@@ -3973,7 +4452,7 @@
     splashDialog.returnValue = ''; // Reset to prevent stale returnValue leak
     if (choice === 'music') {
       loadTrack(0, true);
-      showToast('🎵 已開啟伯利恆慶典樂音：《不滅的微光》');
+      showToast(`🎵 已開啟聖誕純音樂：《${DATA.tracks[0].title}》`);
     }
     if (isPreviewFinale) {
       window.setTimeout(() => {
@@ -3986,24 +4465,37 @@
   }
 
   // Other Modals
-  const lyricsDialog = document.getElementById('lyrics-dialog');
+  const playlistDialog = document.getElementById('playlist-dialog');
   const helpDialog = document.getElementById('help-dialog');
-  document.getElementById('btn-lyrics').addEventListener('click', () => {
-    renderLyricsDialogContent();
-    lyricsDialog.showModal();
+  document.getElementById('btn-playlist').addEventListener('click', () => {
+    renderPlaylistDialogContent();
+    playlistDialog.showModal();
   });
   document.getElementById('btn-help').addEventListener('click', () => {
     helpDialog.showModal();
   });
 
-  // Audio Controls
+  // Audio Controls & Playlist Seek
   document.getElementById('btn-audio-toggle').addEventListener('click', togglePlayPause);
+  document.getElementById('btn-playlist-toggle').addEventListener('click', togglePlayPause);
   document.getElementById('btn-audio-prev').addEventListener('click', () => loadTrack(currentTrackIndex - 1, true));
   document.getElementById('btn-audio-next').addEventListener('click', () => loadTrack(currentTrackIndex + 1, true));
   document.getElementById('btn-audio-mute').addEventListener('click', () => {
     audioEl.muted = !audioEl.muted;
     updateAudioUI();
   });
+  const playlistSeekEl = document.getElementById('playlist-seek');
+  if (playlistSeekEl) {
+    playlistSeekEl.addEventListener('pointerdown', () => { playlistSeeking = true; });
+    playlistSeekEl.addEventListener('pointerup', () => { playlistSeeking = false; });
+    playlistSeekEl.addEventListener('change', () => { playlistSeeking = false; });
+    playlistSeekEl.addEventListener('input', (e) => {
+      if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+        audioEl.currentTime = (Number(e.target.value) / 100) * audioEl.duration;
+        syncPlaylistProgress(true);
+      }
+    });
+  }
 
   // Top Scene Controls
   document.querySelectorAll('[data-time]').forEach((btn) => {

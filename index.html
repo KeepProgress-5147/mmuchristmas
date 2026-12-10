@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>馬偕醫學大學｜伯利恆十字架 3D 聖誕互動島</title>
-  <meta name="description" content="馬偕醫學大學（MMU）伯利恆十字架 3D 聖誕互動島：以 12 座十字架島嶼、古伯利恆降生馬槽與聖經人物巡禮、3 首原創慶典音樂，邀請師生校友為各單位點亮聖誕祝福。" />
+  <meta name="description" content="馬偕醫學大學（MMU）伯利恆十字架 3D 聖誕互動島：以 12 座十字架島嶼、古伯利恆降生馬槽與聖經人物巡禮、3 首聖誕純音樂背景配樂，邀請師生校友為各單位點亮聖誕祝福。" />
   <link rel="stylesheet" href="./xmas-ui.css" />
 </head>
 <body>
@@ -46,11 +46,11 @@
       <button type="button" id="btn-audio-prev" class="hud-btn icon-only" title="上一首曲目" aria-label="上一首曲目">⏮</button>
       <button type="button" id="btn-audio-toggle" class="hud-btn music-play-btn" title="播放或暫停慶典音樂" aria-label="播放音樂">
         <span id="audio-play-icon" aria-hidden="true">▶</span>
-        <span id="audio-track-label" class="music-track-name">01 不滅的微光</span>
+        <span id="audio-track-label" class="music-track-name">01 冬光下的城</span>
       </button>
       <button type="button" id="btn-audio-next" class="hud-btn icon-only" title="下一首曲目" aria-label="下一首曲目">⏭</button>
       <button type="button" id="btn-audio-mute" class="hud-btn icon-only" title="靜音 / 取消靜音" aria-label="切換靜音">🔊</button>
-      <button type="button" id="btn-lyrics" class="hud-btn" title="展開曲目切換與完整歌詞">🎵<span class="hud-label"> 歌詞</span></button>
+      <button type="button" id="btn-playlist" class="hud-btn" title="展開 3 首純音樂曲目清單與播放進度" aria-label="展開純音樂曲目清單">🎵<span class="hud-label"> 曲目</span></button>
     </div>
 
     <div class="hud-group" role="group" aria-label="故事導覽與光影視角">
@@ -80,7 +80,7 @@
     </div>
   </section>
 
-  <!-- 全島點亮 10 秒壓軸大秀無遮擋頂部橫幅 -->
+  <!-- 全島點亮 11.5 秒壓軸大秀無遮擋頂部橫幅 -->
   <section id="finale-banner" aria-label="12 島全數點亮慶典大秀" hidden>
     <div class="finale-banner-inner">
       <span class="finale-banner-badge">🎆 全島點燈大秀</span>
@@ -218,7 +218,7 @@
       <div class="splash-highlights">
         <span>✝️ 12 座十字架校務與學院島</span>
         <span>🌟 1 號島馬槽與聖經人物巡禮</span>
-        <span>🎵 3 首原創慶典配樂與歌詞</span>
+        <span>🎵 3 首聖誕純音樂背景配樂</span>
         <span>💌 預設祝福按鈕即時統計</span>
       </div>
       <p class="splash-credit">
@@ -231,21 +231,32 @@
     </div>
   </dialog>
 
-  <!-- 原生 <dialog> 2：慶典曲目切換與完整歌詞視窗 -->
-  <dialog id="lyrics-dialog" closedby="any" aria-labelledby="lyrics-title">
-    <div class="dialog-card lyrics-card">
+  <!-- 原生 <dialog> 2：聖誕純音樂曲目清單與播放控制視窗 -->
+  <dialog id="playlist-dialog" closedby="any" aria-labelledby="playlist-title">
+    <div class="dialog-card playlist-card">
       <div class="dialog-header">
-        <h1 id="lyrics-title">🎵 聖誕慶典配樂與歌詞</h1>
+        <h1 id="playlist-title">🎵 聖誕純音樂曲目清單</h1>
         <form method="dialog">
-          <button type="submit" value="close" class="dialog-x-btn" aria-label="關閉歌詞視窗">✕</button>
+          <button type="submit" value="close" class="dialog-x-btn" aria-label="關閉曲目清單視窗">✕</button>
         </form>
       </div>
-      <div id="lyrics-track-tabs" class="lyrics-track-tabs" role="group" aria-label="選擇播放曲目"></div>
-      <div class="lyrics-meta">
-        <span id="lyrics-style-badge" class="lyrics-style-badge"></span>
-        <p id="lyrics-concept" class="lyrics-concept"></p>
+      <div class="playlist-now-playing" aria-live="polite">
+        <div class="playlist-now-top">
+          <div class="playlist-now-titles">
+            <span id="playlist-style-badge" class="playlist-style-badge">純音樂・冬夜星光氛圍</span>
+            <strong id="playlist-now-title" class="playlist-now-title">01 冬光下的城</strong>
+            <span id="playlist-now-en" class="playlist-now-en">A City Under Winter Light</span>
+          </div>
+          <button type="button" id="btn-playlist-toggle" class="playlist-play-btn" aria-label="播放或暫停目前曲目">▶ 播放</button>
+        </div>
+        <p id="playlist-concept" class="playlist-concept"></p>
+        <div class="playlist-progress-row">
+          <span id="playlist-time-current" class="playlist-time">0:00</span>
+          <input id="playlist-seek" class="playlist-seek" type="range" min="0" max="100" value="0" step="0.5" aria-label="音樂播放進度" />
+          <span id="playlist-time-total" class="playlist-time">2:58</span>
+        </div>
       </div>
-      <pre id="lyrics-body" class="lyrics-body"></pre>
+      <div id="playlist-track-list" class="playlist-track-list" role="group" aria-label="選擇播放純音樂曲目"></div>
       <form method="dialog" class="dialog-footer-actions">
         <button type="submit" value="close" class="dialog-primary-btn" autofocus>返回 3D 聖誕島</button>
       </form>

@@ -1,7 +1,7 @@
 # 馬偕醫學大學「伯利恆十字架 3D 聖誕互動島」
 **(MMU Bethlehem Cross 3D Interactive Christmas Island)**
 
-以 **12 座十字架島嶼** 與 **古伯利恆降生夜** 為主軸的 3D 互動聖誕慶典網站。保留輕量化純程式建模（Zero-Build Three.js r160），融合聖誕馬槽故事、聖經時代人物巡禮、3 首原創慶典配樂（`no1.mp3`～`no3.mp3`），以及可串接 **Google Sheets** 的各單位聖誕祝福統計系統。
+以 **12 座十字架島嶼** 與 **古伯利恆降生夜** 為主軸的 3D 互動聖誕慶典網站。保留輕量化純程式建模（Zero-Build Three.js r160），融合聖誕馬槽故事、聖經時代人物巡禮、3 首聖誕純音樂背景配樂（`A_City_Under_Winter_Light.mp3`、`The_Keeper_s_Dawn.mp3`、`The_Quiet_Shore.mp3`），以及可串接 **Google Sheets** 的各單位聖誕祝福統計系統。
 
 ---
 
@@ -15,9 +15,9 @@
    - 1 號島中心配置木棚馬槽、發光聖嬰、約瑟與馬利亞、綿羊小驢與高懸伯利恆之星光柱。
    - 牧羊人、東方三博士、伯利恆居民沿 11 座跨島石拱橋移動，天使群沿十字架上空盤旋，並支援一鍵播放 **「伯利恆之夜」4 幕自動運鏡導覽**。
 3. **6 顆固定聖誕祝福按鈕 ＋ 全島星光大秀與賀卡匯出**：
-   - 點擊各單位送出祝福後，屋頂發射星光粒子飛向 1 號島伯利恆之星並點亮進度；集滿 12 座島嶼即觸發 **9.6 秒全景極光煙火大秀**（可使用網址參數 `?previewFinale=1` 直接預覽），並支援一鍵下載 `1200×1500` PNG 紀念賀卡。
-4. **3 首原創慶典配樂與歌詞面板**：
-   - 歡迎開場卡片解鎖播放 `no1.mp3`（《不滅的微光》）、`no2.mp3`（《海風與誓言》）、`no3.mp3`（《跨越世紀的光芒》），頂部可隨時切換曲目與展開完整歌詞。
+   - 點擊各單位送出祝福後，屋頂發射星光粒子飛向 1 號島伯利恆之星並點亮進度；集滿 12 座島嶼即觸發 **11.5 秒全景極光煙火大秀（12 道發光匯流光束、覆蓋全島震波光圈與 7 波 35 發跨島煙火）**（可使用網址參數 `?previewFinale=1` 直接預覽），並支援一鍵下載 `1200×1500` PNG 紀念賀卡。
+4. **3 首聖誕純音樂背景配樂與曲目清單視窗**：
+   - 歡迎開場卡片解鎖播放 `A_City_Under_Winter_Light.mp3`（01《冬光下的城》）、`The_Keeper_s_Dawn.mp3`（02《守望者的晨曦》）、`The_Quiet_Shore.mp3`（03《靜謐彼岸》）；頂部播放器可隨時切換曲目，點擊 **`🎵 曲目`** 可開啟純音樂清單與播放進度條視窗。
 
 ---
 
@@ -56,14 +56,14 @@
 ### GitHub Pages 上傳清單（共 12 個公開檔案，已整理於 `deploy/`）
 可直接將 **`deploy/`** 資料夾內所有檔案推播／拖曳上傳至 GitHub Public Repository 的 `main` 分支，並於 Repository **Settings ➔ Pages** 設定 `Deploy from a branch`（`main` / `/(root)`）：
 
-1. **網站執行檔（8 個）**：`index.html`、`xmas-ui.css`、`xmas-data.js`、`xmas-app.js`、`vendor/three-bundle.js`、`no1.mp3`、`no2.mp3`、`no3.mp3`
+1. **網站執行檔（8 個）**：`index.html`、`xmas-ui.css`、`xmas-data.js`、`xmas-app.js`、`vendor/three-bundle.js`、`A_City_Under_Winter_Light.mp3`、`The_Keeper_s_Dawn.mp3`、`The_Quiet_Shore.mp3`
 2. **維護與後端必要檔（4 個）**：
    - [`README.md`](./README.md)：專案簡介與 Google Sheets 串接說明
    - [`apps-script/Code.gs`](./apps-script/Code.gs)：Google Sheets 後端程式原始碼（換帳號重建或年度重置時必備）
    - [`docs/MAINTENANCE.md`](./docs/MAINTENANCE.md)：技術不變量說明與年度換歌／改網址／統計歸零 SOP
    - [`.gitignore`](./.gitignore)：防止誤將內部 Office 規劃文件推上公開儲存庫
 
-*(已排除內部規劃文件、歌詞原稿與開發歷史紀錄，不會外流或產生失效連結)*
+*(已排除內部規劃文件與開發歷史紀錄，不會外流或產生失效連結)*
 
 ### 嵌入至 Google Sites
 部署取得 `https://<您的帳號>.github.io/<repo>/` 公開網址後，在 Google Sites 頁面點擊右側 **「插入 ➔ 內嵌 ➔ 依網址」** 貼上該網址即可顯示完整 3D 聖誕島與音樂播放器。
