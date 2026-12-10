@@ -1722,6 +1722,77 @@ dialog[open] {
   color: var(--xmas-gold);
 }
 
+.celebration-verse-box {
+  background: rgba(7, 13, 26, 0.72);
+  border: 1px solid rgba(245, 196, 81, 0.42);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+}
+
+.celebration-verse-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.celebration-verse-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fde68a;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.celebration-verse-index {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #e0f2fe;
+  background: rgba(56, 189, 248, 0.18);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.celebration-verse-btn {
+  min-block-size: 40px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 196, 81, 0.48);
+  background: rgba(245, 196, 81, 0.16);
+  color: #fef3c7;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.celebration-verse-btn:hover {
+  background: rgba(245, 196, 81, 0.28);
+}
+
+.celebration-verse-text {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: #f8fafc;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+
+.celebration-verse-ref {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #93c5fd;
+  text-align: right;
+}
+
 .celebration-signer-box {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border-soft);

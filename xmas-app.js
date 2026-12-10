@@ -4062,6 +4062,43 @@
     }
   }
 
+  let currentCardVerseIdx = 0;
+
+  function getCardVerses() {
+    return (Array.isArray(DATA.cardVerses) && DATA.cardVerses.length > 0)
+      ? DATA.cardVerses
+      : [{ id: 'V01', ref: '路加福音 2:14', text: '在至高之處榮耀歸與神！在地上平安歸與祂所喜悅的人！' }];
+  }
+
+  function renderCelebrationVerse() {
+    const verses = getCardVerses();
+    if (currentCardVerseIdx < 0 || currentCardVerseIdx >= verses.length) {
+      currentCardVerseIdx = 0;
+    }
+    const v = verses[currentCardVerseIdx];
+    const tEl = document.getElementById('celebration-verse-text');
+    const rEl = document.getElementById('celebration-verse-ref');
+    const iEl = document.getElementById('celebration-verse-index');
+    if (tEl) tEl.textContent = `「${v.text}」`;
+    if (rEl) rEl.textContent = `— ${v.ref} —`;
+    if (iEl) iEl.textContent = `${currentCardVerseIdx + 1} / ${verses.length}`;
+  }
+
+  function pickRandomCardVerse(excludeCurrent = false) {
+    const verses = getCardVerses();
+    if (verses.length <= 1) {
+      currentCardVerseIdx = 0;
+      renderCelebrationVerse();
+      return;
+    }
+    let nextIdx = Math.floor(Math.random() * verses.length);
+    if (excludeCurrent && nextIdx === currentCardVerseIdx) {
+      nextIdx = (currentCardVerseIdx + 1 + Math.floor(Math.random() * (verses.length - 1))) % verses.length;
+    }
+    currentCardVerseIdx = nextIdx;
+    renderCelebrationVerse();
+  }
+
   function populateCelebrationDialog() {
     const now = new Date();
     const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
@@ -4069,6 +4106,7 @@
     const cEl = document.getElementById('celebration-total-count');
     if (dEl) dEl.textContent = dateStr;
     if (cEl) cEl.textContent = Number(statsState.totalBlessings || 0).toLocaleString('zh-TW');
+    pickRandomCardVerse(false);
   }
 
   function finishGrandFinale() {
@@ -4407,13 +4445,56 @@
     ctx.font = '800 42px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
     ctx.fillText(signer, 600, 1126);
 
-    // Scripture & Stats Footer
+    // Scripture & Stats Footer (uses the active verse with balanced CJK multi-line wrapping)
+    const verses = getCardVerses();
+    const activeVerse = verses[currentCardVerseIdx] || verses[0];
+    const quotedVerse = `「${activeVerse.text}」`;
+
+    function wrapCjkText(cCtx, str, maxWidth) {
+      const noStart = '，。！？；：、」』）';
+      const out = [];
+      let cur = '';
+      for (const ch of str) {
+        const test = cur + ch;
+        if (cur && cCtx.measureText(test).width > maxWidth && !noStart.includes(ch)) {
+          out.push(cur);
+          cur = ch;
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) out.push(cur);
+      return out;
+    }
+
     ctx.fillStyle = '#f1f5f9';
-    ctx.font = '600 28px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('「在至高之處榮耀歸與神！在地上平安歸與他所喜悅的人！」', 600, 1225);
+    ctx.font = '600 27px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    const singleW = ctx.measureText(quotedVerse).width;
+    let refY = 1268;
+    if (singleW <= 940) {
+      ctx.fillText(quotedVerse, 600, 1222);
+    } else {
+      ctx.font = '600 26px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      const twoLineTarget = Math.min(940, Math.max(540, singleW * 0.56));
+      let lines = wrapCjkText(ctx, quotedVerse, twoLineTarget);
+      if (lines.length === 2) {
+        ctx.fillText(lines[0], 600, 1202);
+        ctx.fillText(lines[1], 600, 1240);
+        refY = 1286;
+      } else {
+        ctx.font = '600 24px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+        lines = wrapCjkText(ctx, quotedVerse, 940);
+        const yStart = 1188;
+        const lh = 33;
+        lines.forEach((ln, idx) => {
+          ctx.fillText(ln, 600, yStart + idx * lh);
+        });
+        refY = Math.min(1306, yStart + lines.length * lh + 10);
+      }
+    }
     ctx.fillStyle = '#93c5fd';
     ctx.font = '700 24px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('— 路加福音 2:14 —', 600, 1268);
+    ctx.fillText(`— ${activeVerse.ref} —`, 600, refY);
 
     const now = new Date();
     const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
@@ -4443,6 +4524,7 @@
     if (celeb && celeb.open) celeb.close();
     triggerGrandFinale({ isReplay: true, isPreview: isPreviewFinale && statsState.visitedIslands.size < DATA.islands.length });
   });
+  document.getElementById('btn-shuffle-verse').addEventListener('click', () => pickRandomCardVerse(true));
   document.getElementById('btn-download-card').addEventListener('click', generateCommemorativeCardPng);
 
   // Splash Dialog on Load (unlocks audio via user click)

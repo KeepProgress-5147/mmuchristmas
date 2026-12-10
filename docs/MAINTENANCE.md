@@ -13,7 +13,7 @@
 | :--- | :--- | :--- |
 | `index.html` | 網站入口與 UI 骨架（包含載入遮罩、HUD 控制列、島嶼側欄、經文／故事卡彈窗、慶祝視窗、Canvas 賀卡下載與參考聲明）。 | 低（通常僅於 UI 結構調整時修改） |
 | `xmas-ui.css` | 全站響應式樣式表（採用 `rem` 相對級距、WCAG AA 高對比配色、手機版 `40px–44px` 觸控目標、`prefers-reduced-motion` 與 `forced-colors` 支援）。 | 低（微調版面或節慶配色時修改） |
-| `xmas-data.js` | **純設定與資料檔**：存放 `config.appsScriptUrl`、`tracks` 音樂清單、`blessings`（`B01`–`B06`）、`stories`、聖家場景經文、12 座島嶼／25 個單位／官網連結與導覽路線。 | **高（每年換歌、換官網網址、更新後端 URL 皆改此檔）** |
+| `xmas-data.js` | **純設定與資料檔**：存放 `config.appsScriptUrl`、`tracks` 音樂清單、`cardVerses` 賀卡 10 句聖誕經文、`blessings`（`B01`–`B06`）、`stories`、聖家場景經文、12 座島嶼／25 個單位／官網連結與導覽路線。 | **高（每年換歌、調整賀卡經文、換官網網址、更新後端 URL 皆改此檔）** |
 | `xmas-app.js` | **Three.js 3D 主程式**：負責十字架島嶼與橋樑幾何建模、聖家場景與年代裝飾、23 位地上行人、報佳音天使與 8 位高空合唱天使、12 島全數祝福後的 11.5 秒全景大秀（12 道匯流光束、覆蓋全島震波光圈與 4,200 顆火花 35 發煙火池）、Web Audio 鐘聲、PNG 賀卡匯出與 Apps Script API 串接。 | 中（調整 3D 效果或互動邏輯時修改） |
 | `vendor/three-bundle.js` | 本機打包之 Three.js 核心與 OrbitControls 程式庫（確保校園網路或內嵌環境無外部 CDN 依賴）。 | 極低（勿隨意覆蓋） |
 | `A_City_Under_Winter_Light.mp3`、`The_Keeper_s_Dawn.mp3`、`The_Quiet_Shore.mp3` | 三首聖誕純器樂背景配樂（純音樂版；須與 `xmas-data.js` 之 `tracks` 陣列 `src` 檔名一致）。 | 依年度活動曲目更換 |
@@ -58,10 +58,11 @@
 3. 若日後需擴充曲目卡片欄位，請同步檢查 `#playlist-dialog` 的即時進度條與 `renderPlaylistDialogContent()` 函式欄位對應。
 4. 建議每首 MP3 壓縮為 `128kbps–192kbps` 左右（單檔約 3–5 MB），確保 GitHub Pages 與手機網路載入順暢。
 
-### 情境 B：更新各單位官網連結或文案
+### 情境 B：更新各單位官網連結、賀卡經文或文案
 1. 開啟 `xmas-data.js`，依島嶼編號（`1`–`12`）搜尋對應單位。
    - 9～11 號學院島請注意二階學系設定於各單位的 `subUnits` 陣列中。
-2. 直接修改 `url`、`name` 或 `desc`，儲存後執行語法檢查即可。
+2. 若需增減紀念賀卡隨機抽取的聖誕經文，可編輯 `xmas-data.js` 末端的 `cardVerses` 陣列（`{ id, ref, text }`）；前端 `generateCommemorativeCardPng()` 會自動進行中文智慧斷行排版。
+3. 直接修改內容後儲存，並執行 `node --check xmas-data.js` 語法檢查即可。
 
 ### 情境 C：修改預設祝福語（`B01`–`B06`）
 1. 在 `xmas-data.js` 修改 `blessings` 陣列文字（建議維持 15–25 字內以利手機版按鈕閱讀）。
