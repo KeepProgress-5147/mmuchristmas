@@ -1,17 +1,17 @@
 /**
- * 馬偕醫學大學「伯利恆十字架 3D 聖誕互動島」— Google Sheets 後台統計腳本
- * 部署方式：
- * 1. 建立一份新的 Google 試算表，點選上方選單「擴充功能 ➔ Apps Script」。
- * 2. 將本程式碼全部貼上覆蓋預設的 Code.gs，按下儲存。
- * 3. 在編輯器上方函式下拉選單選擇「initSheets」，按「執行」並授權一次（自動建立雙工作表與 25 筆單位）。
- * 4. 點選右上角「部署 ➔ 新增部署作業 ➔ 類型選『網頁應用程式』」：
- *    - 執行身分：我（試算表擁有者）
- *    - 誰可以存取：所有人（Anyone）
- * 5. 複製取得的 Web App 網址，貼入 xmas-data.js 的 config.appsScriptUrl 即可啟用雲端即時統計！
+ * 馬偕醫學大學「伯利恆十字架 3D 聖誕互動島」— Google Sheets 後台統計腳本 (v3.0)
+ * 部署與升級方式：
+ * 1. 【全新建置】建立新的 Google 試算表 ➔「擴充功能 ➔ Apps Script」➔ 貼上本程式儲存 ➔ 執行「initSheets」授權一次。
+ * 2. 【v2 舊表無損升級 v3.0】若已有舊版試算表與網址，覆蓋貼上本程式儲存後，在上方函式選單執行「upgradeSheetsV3」一次即可：
+ *    - 自動保留既有 BlessingLogs 與 SummaryStats 歷史統計，安全擴充 B07～B09 欄位，並建立「SecretQuestClaims」限量名額表！
+ *    - 若要修改隱藏特別任務全校限量名額，只需調整下方 SECRET_QUEST_LIMIT 常數並重新部署「新增版本」。
+ * 3. 部署「網頁應用程式」：執行身分＝「我」、誰可以存取＝「所有人（Anyone）」。
  */
 
 const LOG_SHEET_NAME = 'BlessingLogs';
 const STATS_SHEET_NAME = 'SummaryStats';
+const SECRET_SHEET_NAME = 'SecretQuestClaims';
+const SECRET_QUEST_LIMIT = 30;
 
 // 25 個合法統計單位白名單（17 個一階單位 + 8 個二階系所），與 xmas-data.js 100% 同步
 const UNITS_MASTER = [
@@ -42,17 +42,20 @@ const UNITS_MASTER = [
   { targetUnitId: 'center-holistic', islandId: 'island-12', parentUnitId: 'center-holistic', parentUnitName: '全人教育中心', targetUnitName: '全人教育中心', unitLevel: 1 }
 ];
 
-// 6 句固定聖誕祝福詞白名單
+// 9 句生活化聖誕互相祝福賀詞白名單（v3.0）
 const BLESSINGS_MASTER = {
-  B01: '平安喜樂，聖誕蒙恩',
-  B02: '願伯利恆之星照亮前程',
-  B03: '承襲馬偕精神，愛與光永不熄滅',
-  B04: '感謝師長／同仁一整年的辛勞與守護',
-  B05: '願學業與研究滿載智慧與祝福',
-  B06: '把愛傳出去，暖心同行每一步'
+  B01: '身體健健康康，讓壓力胖、壓力瘦、黑眼圈全都退去！',
+  B02: '教育部計畫、國科會計畫、核銷等各種截止日期前，都能順利完成達標！',
+  B03: '每天能準時打卡上下班，補休有時間休完！',
+  B04: '有溫暖的愛、分享的愛、忍耐的愛來面對工作的人事物',
+  B05: '有各樣的智慧-溝通的智慧、規劃的智慧、辦理事情的智慧',
+  B06: '有好的同伴、有互補/互相幫助的同事，神隊友讓你上天堂',
+  B07: '面對難關不放棄，勇敢突破完成！',
+  B08: '關心別人、為別人付出之餘、也能好好照顧自己、愛自己',
+  B09: '咖啡能從三杯變成一杯，每天睡滿八小時。'
 };
 
-const BLESSING_KEYS = ['B01', 'B02', 'B03', 'B04', 'B05', 'B06'];
+const BLESSING_KEYS = ['B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B07', 'B08', 'B09'];
 
 function getUnitMap_() {
   const map = {};
@@ -60,8 +63,23 @@ function getUnitMap_() {
   return map;
 }
 
+function ensureSecretSheet_(ss) {
+  let secretSheet = ss.getSheetByName(SECRET_SHEET_NAME);
+  if (!secretSheet) {
+    secretSheet = ss.insertSheet(SECRET_SHEET_NAME);
+  }
+  if (secretSheet.getLastRow() === 0) {
+    secretSheet.appendRow([
+      'serialNumber', 'redeemCode', 'claimedAt', 'clientTag', 'signerHint', 'redeemedStatus'
+    ]);
+    secretSheet.setFrozenRows(1);
+    secretSheet.getRange(1, 1, 1, 6).setFontWeight('bold').setBackground('#1e293b').setFontColor('#f8fafc');
+  }
+  return secretSheet;
+}
+
 /**
- * 初始化雙工作表（僅需於第一次建置時手動執行一次）
+ * 全新初始化三張工作表（BlessingLogs / SummaryStats / SecretQuestClaims）
  */
 function initSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -87,16 +105,55 @@ function initSheets() {
   if (statsSheet.getLastRow() === 0) {
     statsSheet.appendRow([
       'targetUnitId', 'islandId', 'parentUnitName', 'targetUnitName',
-      'unitLevel', 'totalCount', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'lastUpdated'
+      'unitLevel', 'totalCount', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B07', 'B08', 'B09', 'lastUpdated'
     ]);
     statsSheet.setFrozenRows(1);
-    statsSheet.getRange(1, 1, 1, 13).setFontWeight('bold').setBackground('#1e293b').setFontColor('#f8fafc');
+    statsSheet.getRange(1, 1, 1, 16).setFontWeight('bold').setBackground('#1e293b').setFontColor('#f8fafc');
     const rows = UNITS_MASTER.map((u) => [
       u.targetUnitId, u.islandId, u.parentUnitName, u.targetUnitName,
-      u.unitLevel, 0, 0, 0, 0, 0, 0, 0, ''
+      u.unitLevel, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ''
     ]);
-    statsSheet.getRange(2, 1, rows.length, 13).setValues(rows);
+    statsSheet.getRange(2, 1, rows.length, 16).setValues(rows);
   }
+
+  ensureSecretSheet_(ss);
+}
+
+/**
+ * v2 既有試算表無損升級 v3.0（保留全部歷史數據，擴充 B07-B09 與建立 SecretQuestClaims）
+ */
+function upgradeSheetsV3() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  initSheets();
+
+  const statsSheet = ss.getSheetByName(STATS_SHEET_NAME);
+  if (statsSheet) {
+    const col13Header = String(statsSheet.getRange(1, 13).getValue() || '').trim();
+    if (col13Header === 'lastUpdated' || col13Header === '') {
+      const lastRow = Math.max(2, statsSheet.getLastRow());
+      const rowCount = lastRow - 1;
+      const oldLastUpdated = statsSheet.getRange(2, 13, rowCount, 1).getValues();
+      statsSheet.getRange(1, 13, 1, 4).setValues([['B07', 'B08', 'B09', 'lastUpdated']]);
+      statsSheet.getRange(1, 13, 1, 4).setFontWeight('bold').setBackground('#1e293b').setFontColor('#f8fafc');
+      const expanded = oldLastUpdated.map((r) => [0, 0, 0, r[0] || '']);
+      statsSheet.getRange(2, 13, rowCount, 4).setValues(expanded);
+    }
+  }
+
+  ensureSecretSheet_(ss);
+}
+
+function generateRedeemCode_(existingSet) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let suffix = '';
+    for (let i = 0; i < 4; i++) {
+      suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    const code = 'MMU-STAR-' + suffix;
+    if (!existingSet[code]) return code;
+  }
+  return 'MMU-STAR-' + String(Date.now()).slice(-4);
 }
 
 function jsonOut_(payload) {
@@ -106,21 +163,40 @@ function jsonOut_(payload) {
 }
 
 /**
- * 讀取全校祝福統計資料：GET ?action=stats
+ * 讀取全校祝福統計與隱藏任務剩餘名額：GET ?action=stats 或 ?action=secretStatus
  */
 function doGet(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const action = e && e.parameter && e.parameter.action ? String(e.parameter.action) : 'stats';
+
+  const secretSheet = ss.getSheetByName(SECRET_SHEET_NAME);
+  const claimed = secretSheet ? Math.max(0, secretSheet.getLastRow() - 1) : 0;
+  const secretQuest = {
+    claimed: claimed,
+    limit: SECRET_QUEST_LIMIT,
+    remaining: Math.max(0, SECRET_QUEST_LIMIT - claimed)
+  };
+
+  if (action === 'secretStatus') {
+    return jsonOut_({
+      ok: true,
+      secretQuest: secretQuest,
+      updatedAt: new Date().toISOString()
+    });
+  }
+
   const statsSheet = ss.getSheetByName(STATS_SHEET_NAME);
   if (!statsSheet) {
     return jsonOut_({ ok: false, error: 'SummaryStats sheet not initialized. Run initSheets() first.' });
   }
 
   const lastRow = statsSheet.getLastRow();
+  const lastCol = Math.min(16, Math.max(13, statsSheet.getLastColumn()));
   const units = {};
   let totalBlessings = 0;
 
   if (lastRow >= 2) {
-    const values = statsSheet.getRange(2, 1, lastRow - 1, 13).getValues();
+    const values = statsSheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
     values.forEach((row) => {
       const uid = String(row[0] || '').trim();
       if (!uid) return;
@@ -138,12 +214,13 @@ function doGet(e) {
     ok: true,
     totalBlessings: totalBlessings,
     units: units,
+    secretQuest: secretQuest,
     updatedAt: new Date().toISOString()
   });
 }
 
 /**
- * 寫入一筆固定祝福詞：POST text/plain JSON { targetUnitId, blessingId, clientTag }
+ * 寫入單位祝福或申請隱藏任務限量序號：POST text/plain JSON
  */
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -156,10 +233,94 @@ function doPost(e) {
       return jsonOut_({ ok: false, error: 'Missing request body.' });
     }
     const body = JSON.parse(e.postData.contents);
+    const action = String(body.action || 'bless').trim();
+    const clientTag = String(body.clientTag || 'anon').slice(0, 32);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const nowIso = Utilities.formatDate(new Date(), 'Asia/Taipei', "yyyy-MM-dd'T'HH:mm:ssXXX");
+
+    if (action === 'claimSecret') {
+      const secretSheet = ensureSecretSheet_(ss);
+      const lastRow = secretSheet.getLastRow();
+      const existingCodes = {};
+
+      if (lastRow >= 2) {
+        const rows = secretSheet.getRange(2, 1, lastRow - 1, 6).getValues();
+        for (let i = 0; i < rows.length; i++) {
+          const code = String(rows[i][1] || '').trim();
+          const rowTag = String(rows[i][3] || '').trim();
+          if (code) existingCodes[code] = true;
+          if (clientTag && clientTag !== 'anon' && rowTag === clientTag) {
+            return jsonOut_({
+              ok: true,
+              status: 'claimed',
+              serial: Number(rows[i][0] || (i + 1)),
+              limit: SECRET_QUEST_LIMIT,
+              redeemCode: code,
+              signerHint: String(rows[i][4] || '東方尋星使者'),
+              claimedAt: String(rows[i][2] || nowIso),
+              duplicate: true
+            });
+          }
+        }
+      }
+
+      const currentClaimed = Math.max(0, lastRow - 1);
+      if (currentClaimed >= SECRET_QUEST_LIMIT) {
+        return jsonOut_({
+          ok: true,
+          status: 'exhausted',
+          claimed: currentClaimed,
+          limit: SECRET_QUEST_LIMIT
+        });
+      }
+
+      const serial = currentClaimed + 1;
+      const redeemCode = generateRedeemCode_(existingCodes);
+      const signerHint = String(body.signerHint || '東方尋星使者').trim().slice(0, 24) || '東方尋星使者';
+      secretSheet.appendRow([serial, redeemCode, nowIso, clientTag, signerHint, '未兌換']);
+
+      return jsonOut_({
+        ok: true,
+        status: 'claimed',
+        serial: serial,
+        limit: SECRET_QUEST_LIMIT,
+        redeemCode: redeemCode,
+        signerHint: signerHint,
+        claimedAt: nowIso
+      });
+    }
+
+    if (action === 'updateSecretSigner') {
+      const redeemCode = String(body.redeemCode || '').trim();
+      const signerHint = String(body.signerHint || '').trim().slice(0, 24);
+      if (!clientTag || clientTag === 'anon' || !redeemCode || !signerHint) {
+        return jsonOut_({ ok: false, error: 'Missing required fields for updateSecretSigner.' });
+      }
+      const secretSheet = ensureSecretSheet_(ss);
+      const lastRow = secretSheet.getLastRow();
+      if (lastRow >= 2) {
+        const rows = secretSheet.getRange(2, 1, lastRow - 1, 6).getValues();
+        for (let i = 0; i < rows.length; i++) {
+          const rowCode = String(rows[i][1] || '').trim();
+          const rowTag = String(rows[i][3] || '').trim();
+          if (rowCode === redeemCode && rowTag === clientTag) {
+            secretSheet.getRange(i + 2, 5).setValue(signerHint);
+            return jsonOut_({
+              ok: true,
+              status: 'updated',
+              serial: Number(rows[i][0] || (i + 1)),
+              redeemCode: redeemCode,
+              signerHint: signerHint
+            });
+          }
+        }
+      }
+      return jsonOut_({ ok: false, error: 'Matching claim record not found.' });
+    }
+
+    // Default: Unit blessing submission
     const targetUnitId = String(body.targetUnitId || '').trim();
     const blessingId = String(body.blessingId || '').trim();
-    const clientTag = String(body.clientTag || 'anon').slice(0, 32);
-
     const unitMap = getUnitMap_();
     const unit = unitMap[targetUnitId];
     const blessingText = BLESSINGS_MASTER[blessingId];
@@ -168,14 +329,11 @@ function doPost(e) {
       return jsonOut_({ ok: false, error: 'Invalid targetUnitId or blessingId.' });
     }
 
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
     const logSheet = ss.getSheetByName(LOG_SHEET_NAME);
     const statsSheet = ss.getSheetByName(STATS_SHEET_NAME);
     if (!logSheet || !statsSheet) {
       return jsonOut_({ ok: false, error: 'Sheets not initialized. Run initSheets() first.' });
     }
-
-    const nowIso = Utilities.formatDate(new Date(), 'Asia/Taipei', "yyyy-MM-dd'T'HH:mm:ssXXX");
 
     // 1. Append detailed log row
     logSheet.appendRow([
@@ -199,19 +357,22 @@ function doPost(e) {
 
     if (idx !== -1) {
       const rowNum = idx + 2;
-      const rowRange = statsSheet.getRange(rowNum, 6, 1, 8); // totalCount, B01..B06, lastUpdated
+      const statsLastCol = Math.min(16, Math.max(13, statsSheet.getLastColumn()));
+      if (statsLastCol < 16) {
+        statsSheet.getRange(1, 13, 1, 4).setValues([['B07', 'B08', 'B09', 'lastUpdated']]);
+      }
+      const rowRange = statsSheet.getRange(rowNum, 6, 1, 11); // totalCount, B01..B09, lastUpdated
       const rowVals = rowRange.getValues()[0];
-      rowVals[0] = Number(rowVals[0] || 0) + 1;
+      rowVals[0] = (Number(rowVals[0]) || 0) + 1;
       updatedUnitCount = rowVals[0];
       const bIdx = BLESSING_KEYS.indexOf(blessingId);
       if (bIdx !== -1) {
-        rowVals[1 + bIdx] = Number(rowVals[1 + bIdx] || 0) + 1;
+        rowVals[1 + bIdx] = (Number(rowVals[1 + bIdx]) || 0) + 1;
       }
-      rowVals[7] = nowIso;
+      rowVals[10] = nowIso;
       rowRange.setValues([rowVals]);
     }
 
-    // Compute updated total blessings
     const allCounts = statsSheet.getRange(2, 6, lastRow - 1, 1).getValues();
     const totalBlessings = allCounts.reduce((acc, r) => acc + Number(r[0] || 0), 0);
 

@@ -327,6 +327,17 @@ body.sidebar-collapsed #hud-top {
   color: #0f172a;
 }
 
+.hud-btn.chapel-hud-btn {
+  background: rgba(91, 33, 182, 0.36);
+  color: #ede9fe;
+  border: 1px solid rgba(196, 181, 253, 0.48);
+}
+
+.hud-btn.chapel-hud-btn:hover {
+  background: rgba(124, 58, 237, 0.52);
+  color: #ffffff;
+}
+
 .hud-btn.finale-replay-btn {
   background: linear-gradient(135deg, #fef08a, #f59e0b);
   color: #0f172a;
@@ -1222,26 +1233,38 @@ body.sidebar-collapsed #sidebar {
 .blessing-buttons {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 7px;
+  gap: 8px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .blessing-btn {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   text-align: left;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(15, 25, 48, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 25, 48, 0.92);
   color: #f8fafc;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 600;
-  min-block-size: 42px;
-  padding: 9px 12px;
-  border-radius: 9px;
+  line-height: 1.5;
+  min-block-size: 46px;
+  padding: 10px 13px;
+  border-radius: 10px;
   cursor: pointer;
   transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.blessing-btn:focus-visible,
+.chapel-pill:focus-visible,
+.chapel-random-btn:focus-visible,
+.secret-copy-btn:focus-visible {
+  outline: 2px solid var(--xmas-gold);
+  outline-offset: 2px;
 }
 
 .blessing-btn:hover:not(:disabled) {
@@ -1546,6 +1569,28 @@ body.sidebar-collapsed #sidebar {
   transform: scale(1.06);
 }
 
+.chapel-pin {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(30, 18, 66, 0.94);
+  border: 1.5px solid #c4b5fd;
+  color: #ede9fe;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(91, 33, 182, 0.45);
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.chapel-pin:hover {
+  background: #c4b5fd;
+  color: #0f172a;
+  border-color: #ffffff;
+  transform: scale(1.06);
+}
+
 .label-culled {
   opacity: 0 !important;
   pointer-events: none !important;
@@ -1832,6 +1877,354 @@ dialog[open] {
   flex-direction: column;
   gap: 9px;
   margin-top: 2px;
+}
+
+/* Chapel Devotional Flip-Card & 9-Verse Preview Modal */
+#chapel-dialog {
+  width: min(680px, calc(100vw - 24px));
+}
+
+.chapel-card,
+.secret-card {
+  text-align: center;
+}
+
+.chapel-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chapel-read-badge {
+  background: rgba(196, 181, 253, 0.16);
+  border: 1px solid rgba(196, 181, 253, 0.45);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.84rem;
+  color: #ede9fe;
+}
+
+.chapel-read-badge strong {
+  color: var(--xmas-gold);
+}
+
+.chapel-random-btn {
+  min-block-size: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 196, 81, 0.55);
+  background: rgba(245, 196, 81, 0.2);
+  color: #fef3c7;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.chapel-random-btn:hover {
+  background: rgba(245, 196, 81, 0.34);
+}
+
+.chapel-flip-stage {
+  perspective: 1100px;
+  width: 100%;
+}
+
+.chapel-flip-card {
+  position: relative;
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chapel-flip-card.flipped {
+  transform: rotateY(180deg);
+}
+
+.chapel-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 16px;
+  padding: 18px;
+  border: 1.5px solid rgba(245, 196, 81, 0.46);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+}
+
+.chapel-face-cover {
+  background: radial-gradient(circle at top, rgba(91, 33, 182, 0.55), rgba(11, 20, 42, 0.96));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 220px;
+  cursor: pointer;
+}
+
+.chapel-cover-crest {
+  font-size: 2rem;
+  color: var(--xmas-gold);
+  text-shadow: 0 0 18px rgba(245, 196, 81, 0.7);
+}
+
+.chapel-cover-title {
+  font-size: 1.05rem;
+  color: #fef08a;
+}
+
+.chapel-cover-hint {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.chapel-face-content {
+  transform: rotateY(180deg);
+  background: linear-gradient(180deg, rgba(16, 26, 54, 0.96), rgba(9, 15, 32, 0.98));
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  text-align: left;
+}
+
+.chapel-face-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chapel-card-badge {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #0f172a;
+  background: var(--xmas-gold);
+  padding: 3px 11px;
+  border-radius: 999px;
+}
+
+.chapel-card-subtitle {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #c4b5fd;
+}
+
+.chapel-card-verse {
+  margin: 0;
+  padding: 13px 16px;
+  background: rgba(245, 196, 81, 0.12);
+  border-left: 3px solid var(--xmas-gold);
+  border-radius: 0 10px 10px 0;
+  font-size: clamp(1.12rem, 1.04rem + 0.45vw, 1.28rem);
+  line-height: 1.65;
+  font-weight: 800;
+  color: #fef3c7;
+  text-wrap: pretty;
+}
+
+.chapel-devotional-box {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(196, 181, 253, 0.25);
+  border-radius: 12px;
+  padding: 15px 17px;
+}
+
+.chapel-card-devotional {
+  margin: 0;
+  max-width: none;
+  font-size: clamp(1.06rem, 1.0rem + 0.35vw, 1.2rem);
+  line-height: 1.82;
+  color: #f8fafc;
+  text-wrap: pretty;
+}
+
+.chapel-selector-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.chapel-selector-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.chapel-verse-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chapel-pill {
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  min-block-size: 40px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.chapel-pill:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.chapel-pill.active {
+  background: var(--xmas-gold);
+  color: #0f172a;
+  border-color: transparent;
+}
+
+.chapel-pill.read::after {
+  content: '✓';
+  font-size: 0.76rem;
+  opacity: 0.82;
+}
+
+/* Secret Quest Reward Box & Verification Code */
+.secret-claim-box {
+  background: linear-gradient(145deg, rgba(245, 196, 81, 0.14), rgba(15, 23, 42, 0.92));
+  border: 1.5px solid rgba(245, 196, 81, 0.56);
+  border-radius: 14px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.secret-claim-status {
+  font-size: 0.92rem;
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.secret-serial-wrap,
+.secret-exhausted-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.secret-serial-wrap[hidden],
+.secret-exhausted-wrap[hidden] {
+  display: none;
+}
+
+.secret-serial-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.secret-serial-badge {
+  background: var(--xmas-gold);
+  color: #0f172a;
+  font-family: var(--font-mono);
+  font-size: 0.98rem;
+  font-weight: 800;
+  padding: 4px 13px;
+  border-radius: 999px;
+}
+
+.secret-quota-tag {
+  font-size: 0.82rem;
+  color: #fef3c7;
+  font-weight: 700;
+}
+
+.secret-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: rgba(7, 13, 26, 0.85);
+  border: 1px dashed rgba(245, 196, 81, 0.65);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.secret-code-label {
+  font-size: 0.88rem;
+  color: #d1dceb;
+  font-weight: 700;
+}
+
+.secret-redeem-code {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #fef08a;
+}
+
+.secret-copy-btn {
+  min-block-size: 38px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 196, 81, 0.48);
+  background: rgba(245, 196, 81, 0.18);
+  color: #fef3c7;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secret-redeem-hint {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.secret-signer-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.secret-signer-row .celebration-signer-input {
+  flex: 1 1 200px;
+}
+
+.secret-save-signer-btn {
+  min-block-size: 44px;
+  padding: 8px 15px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 196, 81, 0.6);
+  background: linear-gradient(135deg, #b45309, #92400e);
+  color: #fef3c7;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: filter 0.16s ease, opacity 0.16s ease;
+}
+
+.secret-save-signer-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.secret-save-signer-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.secret-save-signer-btn[hidden] {
+  display: none;
 }
 
 .playlist-now-playing {
@@ -2414,6 +2807,10 @@ dialog[open] {
   .dept-pin,
   .character-pin,
   .holy-pin,
+  .chapel-pin,
+  .chapel-face,
+  .chapel-pill,
+  .secret-claim-box,
   .help-credit-box,
   #finale-banner,
   #tour-bar {
@@ -2427,6 +2824,31 @@ dialog[open] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chapel-flip-card {
+    transition: none;
+  }
+
+  .chapel-flip-card.flipped {
+    transform: none;
+  }
+
+  .chapel-flip-card .chapel-face-cover {
+    display: flex;
+  }
+
+  .chapel-flip-card.flipped .chapel-face-cover {
+    display: none;
+  }
+
+  .chapel-flip-card .chapel-face-content {
+    transform: none;
+    display: none;
+  }
+
+  .chapel-flip-card.flipped .chapel-face-content {
+    display: flex;
+  }
+
   *,
   *::before,
   *::after {

@@ -1161,8 +1161,211 @@
     const manger = buildNativityManger(scene, kit, island1.group);
     pickables.push(manger.jesusHit, manger.maryHit, manger.josephHit, manger.mangerHit);
 
+    // Southwest Independent Chapel Island (gx=-2.15, gz=2.45, no connecting bridge)
+    function makeRoseWindowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#1e1b4b';
+      g.fillRect(0, 0, 128, 128);
+      const colors = ['#f59e0b', '#ec4899', '#38bdf8', '#a78bfa', '#34d399', '#fde047'];
+      for (let i = 0; i < 12; i++) {
+        const a0 = (i / 12) * Math.PI * 2;
+        const a1 = ((i + 1) / 12) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(64, 64);
+        g.arc(64, 64, 56, a0, a1);
+        g.closePath();
+        g.fillStyle = colors[i % colors.length];
+        g.fill();
+        g.strokeStyle = '#0f172a';
+        g.lineWidth = 2.5;
+        g.stroke();
+      }
+      g.beginPath();
+      g.arc(64, 64, 20, 0, Math.PI * 2);
+      g.fillStyle = '#fef08a';
+      g.fill();
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 3;
+      g.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const chCfg = DATA.chapelIsland;
+    const chWx = chCfg.gx * GRID_STEP;
+    const chWz = chCfg.gz * GRID_STEP;
+    const chGroup = new THREE.Group();
+    chGroup.position.set(chWx, 0, chWz);
+    worldGroup.add(chGroup);
+
+    const chR = chCfg.radius || 10.0;
+    const chTex = makeStoneGroundTexture(chCfg.color || '#c4b5fd', false);
+    const chTopGeo = new THREE.CylinderGeometry(chR, chR * 1.07, 1.8, 8);
+    chTopGeo.rotateY(Math.PI / 8);
+    const chTopMesh = new THREE.Mesh(chTopGeo, new THREE.MeshStandardMaterial({ map: chTex, roughness: 0.84, metalness: 0.04 }));
+    chTopMesh.position.y = -0.7;
+    chTopMesh.receiveShadow = true;
+    chTopMesh.castShadow = true;
+    chGroup.add(chTopMesh);
+
+    const chCliffGeo = new THREE.CylinderGeometry(chR * 1.06, chR * 1.18, 1.4, 8);
+    chCliffGeo.rotateY(Math.PI / 8);
+    const chCliffMesh = new THREE.Mesh(chCliffGeo, new THREE.MeshStandardMaterial({ color: 0x7c6855, roughness: 0.94 }));
+    chCliffMesh.position.y = -2.1;
+    chCliffMesh.receiveShadow = true;
+    chGroup.add(chCliffMesh);
+
+    // Chapel Plaza & Perimeter Glow Ring
+    kit.addCyl(chGroup, [0, 0.22, 0], 6.4, 6.7, 0.16, 0xede9fe);
+    const chapelRingMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#c4b5fd'),
+      transparent: true,
+      opacity: 0.28,
+      side: THREE.DoubleSide
+    });
+    const chRingGeo = new THREE.RingGeometry(chR - 0.55, chR - 0.18, 8);
+    chRingGeo.rotateX(-Math.PI / 2);
+    chRingGeo.rotateY(Math.PI / 8);
+    const chRingMesh = new THREE.Mesh(chRingGeo, chapelRingMat);
+    chRingMesh.position.y = 0.25;
+    chGroup.add(chRingMesh);
+
+    // Chapel Gothic Stone Sanctuary Building
+    kit.addBox(chGroup, [0, 1.85, 0], [4.2, 3.3, 5.4], 0xf1f5f9);
+    kit.addBox(chGroup, [0, 3.65, 0], [4.55, 0.34, 5.75], 0x334155);
+    const chRoofGeo = new THREE.ConeGeometry(3.45, 2.5, 4);
+    chRoofGeo.rotateY(Math.PI / 4);
+    const chRoof = new THREE.Mesh(chRoofGeo, new THREE.MeshStandardMaterial({ color: 0x3b2f63, roughness: 0.65 }));
+    chRoof.position.set(0, 4.95, 0.25);
+    chRoof.scale.set(0.95, 1.0, 1.38);
+    chRoof.castShadow = true;
+    chGroup.add(chRoof);
+
+    // Front Bell Steeple & Glowing Golden Cross
+    kit.addBox(chGroup, [0, 4.9, -2.05], [1.75, 3.4, 1.75], 0xe2e8f0);
+    const steepleGeo = new THREE.ConeGeometry(1.38, 2.75, 4);
+    steepleGeo.rotateY(Math.PI / 4);
+    const steepleMesh = new THREE.Mesh(steepleGeo, new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.52 }));
+    steepleMesh.position.set(0, 7.9, -2.05);
+    steepleMesh.castShadow = true;
+    chGroup.add(steepleMesh);
+
+    const chCrossMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.5, roughness: 0.2 });
+    const chCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.55, 0.22), chCrossMat);
+    chCrossV.position.set(0, 9.85, -2.05);
+    const chCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.22, 0.22), chCrossMat);
+    chCrossH.position.set(0, 10.12, -2.05);
+    chGroup.add(chCrossV, chCrossH);
+
+    // Rose Window + Stained Glass Side Windows + Steps
+    const roseMat = new THREE.MeshBasicMaterial({ map: makeRoseWindowTexture() });
+    const roseMesh = new THREE.Mesh(new THREE.CircleGeometry(0.76, 20), roseMat);
+    roseMesh.position.set(0, 3.35, -2.74);
+    roseMesh.rotation.y = Math.PI;
+    chGroup.add(roseMesh);
+
+    kit.addBox(chGroup, [0, 1.15, -2.74], [1.18, 1.9, 0.14], 0x78350f);
+    [-1.4, 0, 1.4].forEach((wz) => {
+      kit.addBox(chGroup, [-2.13, 1.95, wz], [0.08, 1.35, 0.62], 0xfde68a, { emissive: 0xf59e0b, emissiveIntensity: 0.85 });
+      kit.addBox(chGroup, [2.13, 1.95, wz], [0.08, 1.35, 0.62], 0xfde68a, { emissive: 0xf59e0b, emissiveIntensity: 0.85 });
+    });
+    kit.addBox(chGroup, [0, 0.34, -3.35], [2.4, 0.24, 1.1], PAL.limestone);
+    kit.addBox(chGroup, [0, 0.22, -4.05], [2.8, 0.18, 0.9], PAL.limestone);
+
+    const chLight = new THREE.PointLight(0xfde68a, 1.65, 22);
+    chLight.position.set(0, 5.2, -3.2);
+    chGroup.add(chLight);
+
+    [[-5.4, -5.2], [5.4, -5.2], [-5.4, 5.2], [5.4, 5.2]].forEach(([lx, lz], i) => {
+      kit.addOilLamp(chGroup, lx, 0.2, lz, 1.5);
+      if (i % 2 === 0) kit.addOliveTree(chGroup, lx * 1.18, 0.2, lz * 0.9, 0.92);
+    });
+
+    const chapelHit = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.4, 3.8, 9.6, 10),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    chapelHit.position.set(0, 4.8, -0.4);
+    chapelHit.userData = { isChapel: true };
+    chGroup.add(chapelHit);
+    pickables.push(chapelHit);
+
+    const chapel = {
+      group: chGroup,
+      worldPos: new THREE.Vector3(chWx, 0, chWz),
+      radius: chR,
+      ringMat: chapelRingMat,
+      crossMat: chCrossMat,
+      light: chLight
+    };
+
+    // Zero-Spoiler Hidden Magi Relics (no floating pins, subtle shimmer only)
+    const relicMap = new Map();
+    (DATA.secretRelics || []).forEach((r) => {
+      const host = r.islandId === DATA.chapelIsland.id ? chapel : islandMap.get(r.islandId);
+      if (!host) return;
+      const rx = host.worldPos.x + r.offset[0];
+      const rz = host.worldPos.z + r.offset[1];
+      const baseY = 0.56;
+      const rg = new THREE.Group();
+      rg.position.set(rx, baseY, rz);
+      worldGroup.add(rg);
+
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: r.color,
+        emissive: r.color,
+        emissiveIntensity: 1.25,
+        roughness: 0.22,
+        metalness: 0.72
+      });
+      if (r.id === 'relic-gold') {
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 0.5), coreMat);
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.68, 8), coreMat);
+        lid.rotation.z = Math.PI / 2;
+        lid.position.y = 0.22;
+        rg.add(chest, lid);
+      } else if (r.id === 'relic-frankincense') {
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.48, 8), coreMat);
+        const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), coreMat);
+        bowl.position.y = 0.3;
+        bowl.scale.set(1, 0.65, 1);
+        rg.add(ped, bowl);
+      } else {
+        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.58, 10), coreMat);
+        const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.4 }));
+        cap.position.y = 0.36;
+        rg.add(jar, cap);
+      }
+
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: r.color,
+        transparent: true,
+        opacity: 0.34,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(0.74, 10, 10), haloMat);
+      halo.position.y = 0.16;
+      rg.add(halo);
+
+      const rHit = new THREE.Mesh(
+        new THREE.SphereGeometry(1.55, 8, 8),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      rHit.position.y = 0.25;
+      rHit.userData = { secretRelicId: r.id };
+      rg.add(rHit);
+      pickables.push(rHit);
+
+      relicMap.set(r.id, { data: r, group: rg, haloMat, baseY, collected: false });
+    });
+
     kit.flush();
-    return { worldGroup, islandMap, buildingMap, unitMetaMap, pickables, manger };
+    return { worldGroup, islandMap, buildingMap, unitMetaMap, pickables, manger, chapel, relicMap };
   }
 
   /* ------------------------------------------------------------------------
@@ -2125,6 +2328,7 @@
     const shockwaves = [];
     const domes = [];
     const flashes = [];
+    const meteors = [];
 
     function makeSparkTexture() {
       const c = document.createElement('canvas');
@@ -2489,6 +2693,33 @@
       }
     }
 
+    function triggerMeteorShower(count = 22) {
+      if (prefersReducedMotion) return;
+      const baseNow = performance.now();
+      for (let i = 0; i < count; i++) {
+        const sx = -88 + Math.random() * 145;
+        const sy = 50 + Math.random() * 26;
+        const sz = -70 + Math.random() * 175;
+        const dx = 46 + Math.random() * 28;
+        const dy = -(20 + Math.random() * 14);
+        const dz = 32 + Math.random() * 24;
+        const headGeo = new THREE.SphereGeometry(0.68, 8, 8);
+        const headMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
+        const head = new THREE.Mesh(headGeo, headMat);
+        head.visible = false;
+        scene.add(head);
+        meteors.push({
+          head,
+          headGeo,
+          headMat,
+          start: new THREE.Vector3(sx, sy, sz),
+          end: new THREE.Vector3(sx + dx, sy + dy, sz + dz),
+          col: new THREE.Color(i % 3 === 0 ? 0x7dd3fc : 0xfef08a),
+          t0: baseNow + i * 190,
+          duration: 860 + Math.random() * 340
+        });
+      }
+    }
     function launchFireworkRocket(originVec, apexY = 44, primaryHex = 0xfef08a, secondaryHex = 0xf43f5e, onDetonate = null, style = 'chrysanthemum', scale = 1.0) {
       if (prefersReducedMotion) return;
       const orbGeo = new THREE.SphereGeometry(0.85, 8, 8);
@@ -2681,9 +2912,39 @@
         sparkColors[i3 + 1] = sparkBaseCol[i3 + 1] * bright;
         sparkColors[i3 + 2] = sparkBaseCol[i3 + 2] * bright;
       }
-      if (anySparkAlive || rockets.length > 0 || convergenceBeams.length > 0) {
+      if (anySparkAlive || rockets.length > 0 || convergenceBeams.length > 0 || meteors.length > 0) {
         sparkGeo.attributes.position.needsUpdate = true;
         sparkGeo.attributes.color.needsUpdate = true;
+      }
+
+      // Secret Quest Golden Meteor Shower
+      const mWhite = new THREE.Color(0xffffff);
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        if (now < m.t0) continue;
+        const u = Math.min(1, (now - m.t0) / m.duration);
+        m.head.visible = true;
+        m.head.position.lerpVectors(m.start, m.end, u);
+        m.headMat.opacity = u < 0.8 ? 0.95 : Math.max(0, (1 - u) * 4.75);
+        for (let k = 0; k < 2; k++) {
+          allocSpark(
+            m.head.position.x + (Math.random() - 0.5) * 0.6,
+            m.head.position.y + (Math.random() - 0.5) * 0.6,
+            m.head.position.z + (Math.random() - 0.5) * 0.6,
+            (Math.random() - 0.5) * 2.4,
+            (Math.random() - 0.5) * 1.8,
+            (Math.random() - 0.5) * 2.4,
+            k === 0 ? mWhite : m.col,
+            0.55 + Math.random() * 0.35,
+            0.35
+          );
+        }
+        if (u >= 1) {
+          scene.remove(m.head);
+          m.headGeo.dispose();
+          m.headMat.dispose();
+          meteors.splice(i, 1);
+        }
       }
 
       // Soft-feathered Full-World Shockwave Rings
@@ -2739,6 +3000,7 @@
       launchFireworkRocket,
       spawnShockwaveRing,
       spawnStarlightDome,
+      triggerMeteorShower,
       update
     };
   }
@@ -2872,6 +3134,19 @@
   addSpecialPin(people.featured.angelLead, 2.2, '👼 報佳音天使', 'angels', 14);
   addSpecialPin(people.featured.shepherd1, 2.0, '🐑 牧羊人', 'shepherds', 13);
   addSpecialPin(people.featured.magiLead, 2.1, '👑 東方三博士', 'magi', 13);
+
+  const chPinEl = document.createElement('button');
+  chPinEl.type = 'button';
+  chPinEl.className = 'chapel-pin';
+  chPinEl.textContent = '⛪ 恩典祈禱教堂';
+  chPinEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    focusAndOpenChapel();
+  });
+  const chPinObj = new THREE.CSS2DObject(chPinEl);
+  chPinObj.position.set(0, 9.6, 0);
+  world.chapel.group.add(chPinObj);
+  trackedLabels.push({ el: chPinEl, obj: chPinObj, priority: 14, w: 148, h: 30, hidden: false, type: 'chapel' });
 
   const projVec = new THREE.Vector3();
   const worldPosVec = new THREE.Vector3();
@@ -3219,11 +3494,24 @@
     return sum;
   }
 
+  let chapelReadSet = new Set();
+  let secretRelicsFound = new Set();
+  let secretClaimState = null;
+
   function loadLocalStorageState() {
     try {
       const vRaw = localStorage.getItem(DATA.config.storageKeys.visitedIslands);
       if (vRaw) JSON.parse(vRaw).forEach((id) => statsState.visitedIslands.add(id));
       statsState.celebrated = localStorage.getItem(DATA.config.storageKeys.celebrated) === '1';
+
+      const crRaw = localStorage.getItem(DATA.config.storageKeys.chapelRead);
+      if (crRaw) JSON.parse(crRaw).forEach((id) => chapelReadSet.add(id));
+
+      const srRaw = localStorage.getItem(DATA.config.storageKeys.secretRelics);
+      if (srRaw) JSON.parse(srRaw).forEach((id) => secretRelicsFound.add(id));
+
+      const scRaw = localStorage.getItem(DATA.config.storageKeys.secretClaim);
+      if (scRaw) secretClaimState = JSON.parse(scRaw);
 
       if (!DATA.config.appsScriptUrl) {
         const sRaw = localStorage.getItem(DATA.config.storageKeys.localStats);
@@ -3236,6 +3524,13 @@
     } catch (err) {
       console.warn('LocalStorage read failed:', err);
     }
+
+    world.relicMap.forEach((entry, rid) => {
+      if (secretRelicsFound.has(rid)) {
+        entry.collected = true;
+        entry.group.visible = false;
+      }
+    });
   }
 
   function saveLocalProgress() {
@@ -3758,6 +4053,7 @@
           ${visited >= total ? '🎆 恭喜您已走遍並點亮全部 12 座十字架島嶼！極光與金光外環已為您常駐點亮。' : '每當您為任一座島上的單位送出聖誕祝福，該座島嶼便會點亮並記錄在此；集滿 12 島將施放全島星光極光煙火大秀！'}
         </p>
         ${showReplayCta ? `<button type="button" id="btn-progress-replay-finale" class="progress-replay-btn">${replayLabel}</button>` : ''}
+        ${(secretRelicsFound.size >= (DATA.secretRelics || []).length || isPreviewSecret) ? `<button type="button" id="btn-progress-open-secret" class="progress-replay-btn" style="margin-top:6px;">🌠 查看尋星限量特別卡</button>` : ''}
       </div>
       <div class="progress-grid">${gridHtml}</div>
     `;
@@ -3766,6 +4062,12 @@
     if (replayBtn) {
       replayBtn.addEventListener('click', () => {
         triggerGrandFinale({ isReplay: true, isPreview: isPreviewFinale && visited < total });
+      });
+    }
+    const secretBtn = document.getElementById('btn-progress-open-secret');
+    if (secretBtn) {
+      secretBtn.addEventListener('click', () => {
+        openSecretRewardDialog({ isPreview: isPreviewSecret && secretRelicsFound.size < (DATA.secretRelics || []).length });
       });
     }
 
@@ -3985,6 +4287,7 @@
 
   // 12-Island Grand Finale Show, Web Audio Festive Chimes & PNG Commemorative Card
   const isPreviewFinale = new URLSearchParams(window.location.search).get('previewFinale') === '1';
+  const isPreviewSecret = new URLSearchParams(window.location.search).get('previewSecret') === '1';
   let radiantCompleted = false;
   let finaleState = null;
   let chimeCtx = null;
@@ -4308,6 +4611,48 @@
     }
   }
 
+  function wrapCjkText(cCtx, str, maxWidth) {
+    const noStart = '，。！？；：、」』）';
+    const out = [];
+    let cur = '';
+    for (const ch of str) {
+      const test = cur + ch;
+      if (cur && cCtx.measureText(test).width > maxWidth && !noStart.includes(ch)) {
+        out.push(cur);
+        cur = ch;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  function fitWrappedCjkFont(cCtx, text, {
+    maxWidth,
+    maxHeight,
+    minSize = 26,
+    maxSize = 48,
+    weight = 700,
+    lineHeightRatio = 1.4,
+    fontFamily = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif'
+  }) {
+    for (let size = maxSize; size >= minSize; size--) {
+      cCtx.font = `${weight} ${size}px ${fontFamily}`;
+      const lines = wrapCjkText(cCtx, text, maxWidth);
+      const lh = Math.round(size * lineHeightRatio);
+      if (lines.length * lh <= maxHeight) {
+        return { size, lh, lines };
+      }
+    }
+    cCtx.font = `${weight} ${minSize}px ${fontFamily}`;
+    return {
+      size: minSize,
+      lh: Math.round(minSize * lineHeightRatio),
+      lines: wrapCjkText(cCtx, text, maxWidth)
+    };
+  }
+
   function generateCommemorativeCardPng() {
     const signerRaw = (document.getElementById('celebration-signer') || {}).value || '';
     const signer = signerRaw.trim().slice(0, 20) || '伯利恆同行者';
@@ -4450,23 +4795,6 @@
     const activeVerse = verses[currentCardVerseIdx] || verses[0];
     const quotedVerse = `「${activeVerse.text}」`;
 
-    function wrapCjkText(cCtx, str, maxWidth) {
-      const noStart = '，。！？；：、」』）';
-      const out = [];
-      let cur = '';
-      for (const ch of str) {
-        const test = cur + ch;
-        if (cur && cCtx.measureText(test).width > maxWidth && !noStart.includes(ch)) {
-          out.push(cur);
-          cur = ch;
-        } else {
-          cur = test;
-        }
-      }
-      if (cur) out.push(cur);
-      return out;
-    }
-
     ctx.fillStyle = '#f1f5f9';
     ctx.font = '600 27px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
     const singleW = ctx.measureText(quotedVerse).width;
@@ -4514,6 +4842,617 @@
     showToast('📸 已下載您的 12 島點燈紀念賀卡（PNG）！');
   }
 
+  /* ------------------------------------------------------------------------
+     17b. Chapel Island 9-Card Flip Modal & 1200x1560 Devotional PNG Export
+     ------------------------------------------------------------------------ */
+  let currentChapelIdx = 0;
+
+  function saveChapelReadSet() {
+    try {
+      localStorage.setItem(DATA.config.storageKeys.chapelRead, JSON.stringify([...chapelReadSet]));
+    } catch (_) {}
+  }
+
+  function renderChapelModal(idx) {
+    const verses = getCardVerses();
+    currentChapelIdx = ((idx % verses.length) + verses.length) % verses.length;
+    const v = verses[currentChapelIdx];
+    chapelReadSet.add(v.id);
+    saveChapelReadSet();
+
+    const rcEl = document.getElementById('chapel-read-count');
+    if (rcEl) rcEl.textContent = String(chapelReadSet.size);
+    const bEl = document.getElementById('chapel-card-badge');
+    if (bEl) bEl.textContent = `${v.id} ・ ${v.ref}`;
+    const vEl = document.getElementById('chapel-card-verse');
+    if (vEl) vEl.textContent = `「${v.text}」`;
+    const dEl = document.getElementById('chapel-card-devotional');
+    if (dEl) dEl.textContent = v.devotional || '';
+
+    const pillsEl = document.getElementById('chapel-verse-pills');
+    if (pillsEl) {
+      pillsEl.innerHTML = verses.map((item, i) => `
+        <button type="button" class="chapel-pill ${i === currentChapelIdx ? 'active' : ''} ${chapelReadSet.has(item.id) ? 'read' : ''}" data-cidx="${i}">
+          <span>${item.id} ${item.shortRef || item.ref}</span>
+        </button>
+      `).join('');
+      pillsEl.querySelectorAll('.chapel-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          renderChapelModal(Number(btn.dataset.cidx));
+          const cardEl = document.getElementById('chapel-flip-card');
+          if (cardEl && !cardEl.classList.contains('flipped')) cardEl.classList.add('flipped');
+        });
+      });
+    }
+  }
+
+  function openChapelDialog({ withFlip = true } = {}) {
+    const verses = getCardVerses();
+    const startIdx = Math.floor(Math.random() * verses.length);
+    const dlg = document.getElementById('chapel-dialog');
+    const cardEl = document.getElementById('chapel-flip-card');
+    renderChapelModal(startIdx);
+    if (dlg && !dlg.open && typeof dlg.showModal === 'function') {
+      dlg.showModal();
+    }
+    if (cardEl) {
+      if (withFlip && !prefersReducedMotion) {
+        cardEl.classList.remove('flipped');
+        window.setTimeout(() => cardEl.classList.add('flipped'), 260);
+      } else {
+        cardEl.classList.add('flipped');
+      }
+    }
+  }
+
+  function focusAndOpenChapel() {
+    closeDetailCard();
+    stopTour();
+    const pos = world.chapel.worldPos;
+    const offset = isMobileViewport() ? new THREE.Vector3(16, 17, 26) : new THREE.Vector3(14, 15, 22);
+    animateCameraTo(pos.clone().setY(3.2), offset, 950);
+    window.setTimeout(() => openChapelDialog({ withFlip: true }), 420);
+  }
+
+  function generateChapelCardPng() {
+    const signerRaw = (document.getElementById('chapel-signer') || {}).value || '';
+    const signer = signerRaw.trim().slice(0, 20) || '伯利恆同行者';
+    const verses = getCardVerses();
+    const v = verses[currentChapelIdx] || verses[0];
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 1560;
+    const ctx = canvas.getContext('2d');
+
+    // Deep chapel starry indigo gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bgGrad.addColorStop(0, '#090720');
+    bgGrad.addColorStop(0.5, '#191447');
+    bgGrad.addColorStop(1, '#070b1a');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle stars
+    for (let i = 0; i < 140; i++) {
+      const sx = ((i * 211 + 37) % 1160) + 20;
+      const sy = ((i * 331 + 59) % 1500) + 30;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(254, 240, 138, 0.78)' : 'rgba(221, 214, 254, 0.55)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, i % 5 === 0 ? 2.2 : 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Double gold border
+    ctx.strokeStyle = 'rgba(245, 196, 81, 0.72)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
+    ctx.strokeStyle = 'rgba(196, 181, 253, 0.42)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(58, 58, canvas.width - 116, canvas.height - 116);
+
+    // Stained-glass Rose Window Crest (top compact to free scripture/devotional room)
+    const rx = 600;
+    const ry = 124;
+    const rColors = ['#f59e0b', '#ec4899', '#38bdf8', '#a78bfa', '#34d399', '#fde047'];
+    for (let i = 0; i < 12; i++) {
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.arc(rx, ry, 44, (i / 12) * Math.PI * 2, ((i + 1) / 12) * Math.PI * 2);
+      ctx.closePath();
+      ctx.fillStyle = rColors[i % rColors.length];
+      ctx.globalAlpha = 0.82;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1.0;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 44, 0, Math.PI * 2);
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 28px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('馬偕醫學大學・恩典祈禱教堂', 600, 204);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 44px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('聖誕經文與靈修祝福小卡', 600, 262);
+
+    // Gold-Framed Scripture Callout (y=294..530) with auto-maximized typography
+    ctx.fillStyle = 'rgba(245, 196, 81, 0.12)';
+    ctx.strokeStyle = 'rgba(245, 196, 81, 0.62)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(96, 294, 1008, 236, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    const quoted = `「${v.text}」`;
+    const vFit = fitWrappedCjkFont(ctx, quoted, {
+      maxWidth: 928,
+      maxHeight: 162,
+      minSize: 28,
+      maxSize: 48,
+      weight: 700,
+      lineHeightRatio: 1.34
+    });
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = `700 ${vFit.size}px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif`;
+    ctx.textBaseline = 'top';
+    const vBlockH = vFit.lines.length * vFit.lh;
+    const vStart = 310 + Math.max(0, Math.floor((162 - vBlockH) * 0.5));
+    vFit.lines.forEach((ln, idx) => {
+      ctx.fillText(ln, 600, vStart + idx * vFit.lh);
+    });
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#93c5fd';
+    ctx.font = '700 28px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText(`— ${v.ref} —`, 600, 506);
+
+    // Spacious Devotional Reflection Panel (y=554..1148) with auto-maximized typography
+    ctx.fillStyle = 'rgba(9, 13, 30, 0.78)';
+    ctx.strokeStyle = 'rgba(196, 181, 253, 0.36)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(96, 554, 1008, 594, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#c4b5fd';
+    ctx.font = '700 28px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('✦ 靈 修 默 想 ✦', 600, 602);
+
+    const dFit = fitWrappedCjkFont(ctx, v.devotional || '', {
+      maxWidth: 916,
+      maxHeight: 492,
+      minSize: 28,
+      maxSize: 48,
+      weight: 500,
+      lineHeightRatio: 1.52
+    });
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = `500 ${dFit.size}px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif`;
+    const dBlockH = dFit.lines.length * dFit.lh;
+    const dStartY = 632 + Math.max(0, Math.floor((492 - dBlockH) * 0.45));
+    dFit.lines.forEach((ln, idx) => {
+      ctx.fillText(ln, 142, dStartY + idx * dFit.lh);
+    });
+    ctx.textBaseline = 'alphabetic';
+
+    // Signer Ribbon (y=1176..1296)
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(196, 181, 253, 0.14)';
+    ctx.strokeStyle = 'rgba(196, 181, 253, 0.48)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(170, 1176, 860, 120, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 24px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('給 在主愛中同行的你', 600, 1218);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 40px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText(signer, 600, 1270);
+
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+    ctx.fillStyle = '#d1dceb';
+    ctx.font = '700 24px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText(`${v.id} 靈修祝福籤  ｜  領取日期：${dateStr}`, 600, 1368);
+
+    ctx.fillStyle = '#f5c451';
+    ctx.font = '700 22px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('寧願燒盡，不願銹壞 ｜ 哪裡有需要，就往哪裡去', 600, 1424);
+
+    const link = document.createElement('a');
+    link.download = 'MMU-Chapel-Devotional-Card.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('📸 已下載教堂《經文與靈修祝福小卡》（PNG）！');
+  }
+
+  /* ------------------------------------------------------------------------
+     17c. Zero-Spoiler Hidden Quest (3 Magi Relics), 30-Quota Claim & 1200x1500 Special PNG
+     ------------------------------------------------------------------------ */
+  function saveSecretProgress() {
+    try {
+      localStorage.setItem(DATA.config.storageKeys.secretRelics, JSON.stringify([...secretRelicsFound]));
+      if (secretClaimState) {
+        localStorage.setItem(DATA.config.storageKeys.secretClaim, JSON.stringify(secretClaimState));
+      }
+    } catch (_) {}
+  }
+
+  function renderSecretClaimBox(claimObj, errMsg = '') {
+    const statusEl = document.getElementById('secret-claim-status');
+    const serialWrap = document.getElementById('secret-serial-wrap');
+    const exWrap = document.getElementById('secret-exhausted-wrap');
+    const retryBtn = document.getElementById('btn-retry-secret-claim');
+    const saveSignerBtn = document.getElementById('btn-save-secret-signer');
+    const signerInput = document.getElementById('secret-signer');
+    const signerStatusEl = document.getElementById('secret-signer-status');
+
+    if (errMsg) {
+      if (statusEl) statusEl.textContent = errMsg;
+      if (serialWrap) serialWrap.hidden = true;
+      if (exWrap) exWrap.hidden = true;
+      if (retryBtn) retryBtn.hidden = false;
+      if (saveSignerBtn) saveSignerBtn.hidden = true;
+      return;
+    }
+
+    if (retryBtn) retryBtn.hidden = true;
+    if (!claimObj) {
+      if (statusEl) statusEl.textContent = '⏳ 正在為您確認全校限量 30 名序號與兌換驗證碼...';
+      if (serialWrap) serialWrap.hidden = true;
+      if (exWrap) exWrap.hidden = true;
+      if (saveSignerBtn) saveSignerBtn.hidden = true;
+      return;
+    }
+
+    if (claimObj.status === 'claimed') {
+      if (statusEl) {
+        statusEl.textContent = claimObj.isPreview
+          ? '✨ 預覽模式：以下為限量 30 名序號特別卡展示範例'
+          : (claimObj.isLocalDemo ? '✨ 本機展示模式：以下為限量特別卡展示編號' : '🎉 恭喜搶先獲得全校限量 30 名實體聖誕小禮資格！');
+      }
+      const serialStr = `No. ${String(claimObj.serial).padStart(3, '0')} / ${String(claimObj.limit || 30).padStart(3, '0')}`;
+      const sbEl = document.getElementById('secret-serial-badge');
+      const rcEl = document.getElementById('secret-redeem-code');
+      if (sbEl) sbEl.textContent = serialStr;
+      if (rcEl) rcEl.textContent = claimObj.redeemCode;
+      if (serialWrap) serialWrap.hidden = false;
+      if (exWrap) exWrap.hidden = true;
+      if (saveSignerBtn) saveSignerBtn.hidden = false;
+      if (claimObj.signerHint && claimObj.signerHint !== '東方尋星使者') {
+        if (signerInput && !signerInput.value.trim()) signerInput.value = claimObj.signerHint;
+        if (signerStatusEl) signerStatusEl.textContent = `✅ 目前後台領獎名冊署名：${claimObj.signerHint}`;
+      }
+    } else {
+      if (statusEl) statusEl.textContent = '🌠 伯利恆流星雨已為您點亮！';
+      if (serialWrap) serialWrap.hidden = true;
+      if (exWrap) exWrap.hidden = false;
+      if (saveSignerBtn) saveSignerBtn.hidden = true;
+    }
+  }
+
+  async function syncSecretSignerToBackend({ silent = false } = {}) {
+    const signerInput = document.getElementById('secret-signer');
+    const signerStatusEl = document.getElementById('secret-signer-status');
+    const saveBtn = document.getElementById('btn-save-secret-signer');
+    const signer = ((signerInput || {}).value || '').trim().slice(0, 20);
+
+    if (!signer) {
+      if (!silent) showToast('請先輸入您要登記的署名名稱');
+      return false;
+    }
+
+    if ((isPreviewSecret && (!secretClaimState || secretClaimState.isPreview))
+      || !DATA.config.appsScriptUrl
+      || (secretClaimState && secretClaimState.isLocalDemo)) {
+      if (signerStatusEl) {
+        signerStatusEl.textContent = `✨ 預覽／本機展示模式已套用署名「${signer}」（不寫入正式試算表）`;
+      }
+      if (!silent) showToast(`✨ 展示模式已套用署名「${signer}」`);
+      return true;
+    }
+
+    if (!secretClaimState || secretClaimState.status !== 'claimed' || !secretClaimState.redeemCode) {
+      return false;
+    }
+
+    if (secretClaimState.signerHint === signer) {
+      if (signerStatusEl) signerStatusEl.textContent = `✅ 署名「${signer}」已同步登記於後台領獎名冊`;
+      if (!silent) showToast(`✅ 署名「${signer}」已在領獎名冊中`);
+      return true;
+    }
+
+    if (saveBtn) saveBtn.disabled = true;
+    if (signerStatusEl) signerStatusEl.textContent = `⏳ 正在將署名「${signer}」同步寫入後台領獎名冊...`;
+
+    try {
+      const resp = await fetch(DATA.config.appsScriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'updateSecretSigner',
+          clientTag: getClientTag(),
+          redeemCode: secretClaimState.redeemCode,
+          signerHint: signer
+        })
+      });
+      const json = await resp.json();
+      if (json && json.ok) {
+        secretClaimState.signerHint = json.signerHint || signer;
+        saveSecretProgress();
+        if (signerStatusEl) signerStatusEl.textContent = `✅ 已將署名「${secretClaimState.signerHint}」同步寫入後台領獎名冊！`;
+        if (!silent) showToast(`✅ 署名「${secretClaimState.signerHint}」已寫入後台試算表！`);
+        return true;
+      }
+      throw new Error((json && json.error) || '無法更新署名');
+    } catch (err) {
+      console.warn('Secret signer update failed:', err);
+      if (signerStatusEl) {
+        signerStatusEl.textContent = '⚠️ 署名同步失敗（圖卡仍會印上您的署名），請再點「💾 儲存署名」重試。';
+      }
+      if (!silent) showToast('⚠️ 署名同步後台失敗，請稍後再按「💾 儲存署名」重試。');
+      return false;
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
+    }
+  }
+
+  async function requestSecretClaim({ isPreview = false } = {}) {
+    if (isPreview) {
+      renderSecretClaimBox({
+        status: 'claimed',
+        serial: 1,
+        limit: 30,
+        redeemCode: 'MMU-STAR-DEMO',
+        isPreview: true
+      });
+      return;
+    }
+
+    if (secretClaimState && (secretClaimState.status === 'claimed' || secretClaimState.status === 'exhausted')) {
+      renderSecretClaimBox(secretClaimState);
+      return;
+    }
+
+    renderSecretClaimBox(null);
+    const url = DATA.config.appsScriptUrl;
+    if (!url) {
+      secretClaimState = {
+        status: 'claimed',
+        serial: 1,
+        limit: 30,
+        redeemCode: 'MMU-DEMO-7K4P',
+        isLocalDemo: true,
+        claimedAt: new Date().toISOString()
+      };
+      saveSecretProgress();
+      renderSecretClaimBox(secretClaimState);
+      return;
+    }
+
+    try {
+      const signerRaw = (document.getElementById('secret-signer') || {}).value || '';
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'claimSecret',
+          clientTag: getClientTag(),
+          signerHint: signerRaw.trim().slice(0, 20) || '東方尋星使者'
+        })
+      });
+      const json = await resp.json();
+      if (json && json.ok && (json.status === 'claimed' || json.status === 'exhausted')) {
+        secretClaimState = json;
+        saveSecretProgress();
+        renderSecretClaimBox(secretClaimState);
+      } else {
+        throw new Error((json && json.error) || '無法取得限量名額');
+      }
+    } catch (err) {
+      console.warn('Secret claim failed:', err);
+      renderSecretClaimBox(null, '⚠️ 目前無法連線至限量序號主機，請點下方「重新連線」或先下載純紀念版圖卡。');
+    }
+  }
+
+  function openSecretRewardDialog({ isPreview = false } = {}) {
+    const dlg = document.getElementById('secret-reward-dialog');
+    if (dlg && !dlg.open && typeof dlg.showModal === 'function') {
+      dlg.showModal();
+    }
+    requestSecretClaim({ isPreview });
+  }
+
+  function collectSecretRelic(relicId) {
+    const entry = world.relicMap.get(relicId);
+    if (!entry || entry.collected) return;
+    entry.collected = true;
+    entry.group.visible = false;
+    secretRelicsFound.add(relicId);
+    saveSecretProgress();
+
+    const pos = entry.group.position.clone();
+    starFx.spawnBurst(pos, 18);
+    starFx.launchBlessingStar(pos, new THREE.Vector3(0, 11.8, 0), 1050);
+
+    const total = (DATA.secretRelics || []).length;
+    const found = secretRelicsFound.size;
+    if (found < total) {
+      playFinaleAudioCue('convergence');
+      const rem = total - found;
+      showToast(`✦ 隱藏發現 (${found}/${total})：你尋獲了「${entry.data.name}」——還有 ${rem} 件聖誕聖禮靜靜藏在島嶼之間…`);
+    } else {
+      playFinaleAudioCue('climax');
+      const offset = isMobileViewport() ? new THREE.Vector3(68, 86, 150) : new THREE.Vector3(72, 82, 146);
+      animateCameraTo(new THREE.Vector3(0, 10, 24), offset, 1500);
+      starFx.triggerMeteorShower(22);
+      showToast('🌠 奇蹟降臨！你集齊了黃金、乳香與沒藥——伯利恆流星雨為你綻放！');
+      renderProgressTab();
+      window.setTimeout(() => openSecretRewardDialog({ isPreview: false }), 2500);
+    }
+  }
+
+  function generateSecretSpecialCardPng() {
+    const signerRaw = (document.getElementById('secret-signer') || {}).value || '';
+    const signer = signerRaw.trim().slice(0, 20) || '東方尋星使者';
+    const activeClaim = (isPreviewSecret && !secretClaimState)
+      ? { status: 'claimed', serial: 1, limit: 30, redeemCode: 'MMU-STAR-DEMO' }
+      : secretClaimState;
+    const isLimitedPrize = !!(activeClaim && activeClaim.status === 'claimed' && activeClaim.redeemCode);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 1500;
+    const ctx = canvas.getContext('2d');
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bgGrad.addColorStop(0, '#070414');
+    bgGrad.addColorStop(0.5, '#1b1138');
+    bgGrad.addColorStop(1, '#090d1f');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Shooting star streaks on background
+    for (let i = 0; i < 8; i++) {
+      const sx = 140 + (i * 145) % 900;
+      const sy = 100 + (i * 130) % 420;
+      const grad = ctx.createLinearGradient(sx, sy, sx + 170, sy + 85);
+      grad.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
+      grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + 170, sy + 85);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+    ctx.lineWidth = 4.5;
+    ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.34)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(58, 58, canvas.width - 116, canvas.height - 116);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 30px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('馬偕醫學大學・伯利恆十字架 3D 聖誕互動島', 600, 134);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 54px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('東方尋星使者 專屬特別卡', 600, 212);
+
+    ctx.fillStyle = '#c4b5fd';
+    ctx.font = '700 26px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('👑 黃金寶盒  ・  🕯️ 乳香金爐  ・  🏺 沒藥玉瓶', 600, 272);
+
+    // Radiant Star Emblem
+    const sx = 600;
+    const sy = 450;
+    const starHalo = ctx.createRadialGradient(sx, sy, 10, sx, sy, 165);
+    starHalo.addColorStop(0, 'rgba(254, 240, 138, 0.56)');
+    starHalo.addColorStop(0.55, 'rgba(196, 181, 253, 0.2)');
+    starHalo.addColorStop(1, 'rgba(196, 181, 253, 0)');
+    ctx.fillStyle = starHalo;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 165, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 5;
+    [[0, -105], [105, 0], [-65, -65], [65, -65]].forEach(([dx, dy]) => {
+      ctx.beginPath();
+      ctx.moveTo(sx - dx, sy - dy);
+      ctx.lineTo(sx + dx, sy + dy);
+      ctx.stroke();
+    });
+
+    // Prize Redemption or Pure Commemorative Plaque (y=645..955)
+    ctx.fillStyle = 'rgba(245, 196, 81, 0.14)';
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(140, 645, 920, 310, 26);
+    ctx.fill();
+    ctx.stroke();
+
+    if (isLimitedPrize) {
+      const serialStr = `No. ${String(activeClaim.serial).padStart(3, '0')} / ${String(activeClaim.limit || 30).padStart(3, '0')}`;
+      ctx.fillStyle = '#fde047';
+      ctx.font = '800 42px "JetBrains Mono", "Consolas", sans-serif';
+      ctx.fillText(`限量榮耀編號  ${serialStr}`, 600, 725);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 28px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillText('實體獎品兌換驗證碼', 600, 788);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 56px "JetBrains Mono", "Consolas", sans-serif';
+      ctx.fillText(activeClaim.redeemCode, 600, 862);
+
+      ctx.fillStyle = '#bbf7d0';
+      ctx.font = '600 22px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillText('憑本特別卡與驗證碼可至校內指定單位核對領取聖誕小禮', 600, 920);
+    } else {
+      ctx.fillStyle = '#fde047';
+      ctx.font = '800 38px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillText('伯利恆流星雨 探索純紀念版', 600, 760);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 26px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillText('您已尋獲隱藏在十字架與教堂間的三件東方聖禮', 600, 830);
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = '600 22px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillText('（全校限量 30 名實體小禮已兌領完畢，謹致上星夜紀念祝福）', 600, 888);
+    }
+
+    // Signer ribbon
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = 'rgba(196, 181, 253, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(190, 1020, 820, 128, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 25px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('尋星榮譽署名', 600, 1066);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 42px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText(signer, 600, 1122);
+
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = '600 27px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('「他們看見那星，就大大地歡喜。」 — 馬太福音 2:10', 600, 1244);
+
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+    ctx.fillStyle = '#d1dceb';
+    ctx.font = '700 24px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText(`尋獲紀念日：${dateStr}`, 600, 1336);
+
+    ctx.fillStyle = '#f5c451';
+    ctx.font = '700 22px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('寧願燒盡，不願銹壞 ｜ 哪裡有需要，就往哪裡去', 600, 1396);
+
+    const link = document.createElement('a');
+    link.download = 'MMU-Magi-Star-Special-Card.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('📸 已下載《東方尋星使者》專屬特別卡（PNG）！');
+  }
+
   // Celebration & Grand Finale Buttons
   document.getElementById('btn-finale-skip').addEventListener('click', finishGrandFinale);
   document.getElementById('btn-replay-finale').addEventListener('click', () => {
@@ -4527,6 +5466,70 @@
   document.getElementById('btn-shuffle-verse').addEventListener('click', () => pickRandomCardVerse(true));
   document.getElementById('btn-download-card').addEventListener('click', generateCommemorativeCardPng);
 
+  // Chapel Devotional Modal & Secret Reward Modal Bindings
+  document.getElementById('btn-chapel').addEventListener('click', focusAndOpenChapel);
+  const chapelCover = document.getElementById('chapel-flip-cover');
+  if (chapelCover) {
+    const flipNow = () => {
+      const cardEl = document.getElementById('chapel-flip-card');
+      if (cardEl) cardEl.classList.add('flipped');
+    };
+    chapelCover.addEventListener('click', flipNow);
+    chapelCover.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        flipNow();
+      }
+    });
+  }
+  document.getElementById('btn-chapel-random').addEventListener('click', () => {
+    const verses = getCardVerses();
+    let next = Math.floor(Math.random() * verses.length);
+    if (verses.length > 1 && next === currentChapelIdx) {
+      next = (currentChapelIdx + 1 + Math.floor(Math.random() * (verses.length - 1))) % verses.length;
+    }
+    const cardEl = document.getElementById('chapel-flip-card');
+    if (cardEl && !prefersReducedMotion) {
+      cardEl.classList.remove('flipped');
+      window.setTimeout(() => {
+        renderChapelModal(next);
+        cardEl.classList.add('flipped');
+      }, 240);
+    } else {
+      renderChapelModal(next);
+      if (cardEl) cardEl.classList.add('flipped');
+    }
+  });
+  document.getElementById('btn-download-chapel-card').addEventListener('click', generateChapelCardPng);
+
+  document.getElementById('btn-copy-redeem').addEventListener('click', () => {
+    const code = (document.getElementById('secret-redeem-code') || {}).textContent || '';
+    if (!code) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => showToast(`📋 已複製兌換驗證碼：${code}`)).catch(() => showToast(`🔑 驗證碼：${code}`));
+    } else {
+      showToast(`🔑 驗證碼：${code}`);
+    }
+  });
+  document.getElementById('btn-retry-secret-claim').addEventListener('click', () => requestSecretClaim({ isPreview: false }));
+  document.getElementById('btn-save-secret-signer').addEventListener('click', () => {
+    syncSecretSignerToBackend({ silent: false });
+  });
+  document.getElementById('btn-download-secret-card').addEventListener('click', () => {
+    generateSecretSpecialCardPng();
+    const signerVal = ((document.getElementById('secret-signer') || {}).value || '').trim();
+    if (signerVal) syncSecretSignerToBackend({ silent: true });
+  });
+  document.getElementById('btn-replay-meteors').addEventListener('click', () => {
+    const dlg = document.getElementById('secret-reward-dialog');
+    if (dlg && dlg.open) dlg.close();
+    const offset = isMobileViewport() ? new THREE.Vector3(68, 86, 150) : new THREE.Vector3(72, 82, 146);
+    animateCameraTo(new THREE.Vector3(0, 10, 24), offset, 1200);
+    playFinaleAudioCue('climax');
+    starFx.triggerMeteorShower(22);
+    window.setTimeout(() => openSecretRewardDialog({ isPreview: isPreviewSecret && !secretClaimState }), 3000);
+  });
+
   // Splash Dialog on Load (unlocks audio via user click)
   const splashDialog = document.getElementById('splash-dialog');
   splashDialog.addEventListener('close', () => {
@@ -4539,6 +5542,14 @@
     if (isPreviewFinale) {
       window.setTimeout(() => {
         triggerGrandFinale({ isReplay: false, isPreview: statsState.visitedIslands.size < DATA.islands.length });
+      }, 350);
+    } else if (isPreviewSecret) {
+      window.setTimeout(() => {
+        const offset = isMobileViewport() ? new THREE.Vector3(68, 86, 150) : new THREE.Vector3(72, 82, 146);
+        animateCameraTo(new THREE.Vector3(0, 10, 24), offset, 1300);
+        playFinaleAudioCue('climax');
+        starFx.triggerMeteorShower(22);
+        window.setTimeout(() => openSecretRewardDialog({ isPreview: true }), 2200);
       }, 350);
     }
   });
@@ -4745,7 +5756,11 @@
     const hits = raycaster.intersectObjects([...world.pickables, ...people.characterHitboxes], false);
     if (hits.length > 0) {
       const ud = hits[0].object.userData;
-      if (ud.building) {
+      if (ud.secretRelicId) {
+        collectSecretRelic(ud.secretRelicId);
+      } else if (ud.isChapel) {
+        focusAndOpenChapel();
+      } else if (ud.building) {
         selectBuilding(ud.building.id, ud.deptId || null);
       } else if (ud.storyKey) {
         openStoryCard(ud.storyKey, hits[0].object.parent);
@@ -4805,6 +5820,21 @@
       world.buildingMap.forEach((entry) => {
         entry.starBeacon.rotation.y = elapsed * 0.8;
       });
+      if (world.chapel) {
+        world.chapel.ringMat.opacity = 0.24 + Math.sin(elapsed * 1.8) * 0.08;
+        world.chapel.light.intensity = 1.65 + Math.sin(elapsed * 2.6) * 0.25;
+      }
+      if (world.relicMap) {
+        let rIdx = 0;
+        world.relicMap.forEach((r) => {
+          if (!r.collected) {
+            r.group.position.y = r.baseY + Math.sin(elapsed * 2.3 + rIdx * 1.9) * 0.22;
+            r.group.rotation.y = elapsed * 0.9 + rIdx;
+            r.haloMat.opacity = 0.24 + Math.sin(elapsed * 3.1 + rIdx) * 0.14;
+          }
+          rIdx++;
+        });
+      }
       if (radiantCompleted && !finaleState) {
         let idx = 0;
         world.islandMap.forEach((entry) => {

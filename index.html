@@ -55,6 +55,7 @@
 
     <div class="hud-group" role="group" aria-label="故事導覽與光影視角">
       <button type="button" id="btn-tour" class="hud-btn tour-btn" title="自動運鏡導覽「伯利恆之夜」兩階段降生故事">✨<span class="hud-label"> 伯利恆之夜導覽</span></button>
+      <button type="button" id="btn-chapel" class="hud-btn chapel-hud-btn" title="造訪西南海域「恩典祈禱教堂」抽取 9 篇聖誕靈修祝福小卡">⛪<span class="hud-label"> 教堂抽卡</span></button>
       <button type="button" id="btn-replay-finale" class="hud-btn finale-replay-btn" title="重播 12 島點燈星光慶典大秀" hidden>🎆<span class="hud-label"> 點燈大秀</span></button>
       <button type="button" class="hud-btn active" data-time="night" title="伯利恆平安夜星空">🌙<span class="hud-label"> 星夜</span></button>
       <button type="button" class="hud-btn" data-time="dawn" title="聖誕清晨曙光">🌅<span class="hud-label"> 晨曦</span></button>
@@ -219,7 +220,7 @@
         <span>✝️ 12 座十字架校務與學院島</span>
         <span>🌟 1 號島馬槽與聖經人物巡禮</span>
         <span>🎵 3 首聖誕純音樂背景配樂</span>
-        <span>💌 預設祝福按鈕即時統計</span>
+        <span>💌 9 句暖心祝福與教堂靈修抽卡</span>
       </div>
       <p class="splash-credit">
         3D 島嶼互動架構參考 <strong>沈柏洋「HEART 政策島」</strong>（<a href="https://puma.taipei/heart-island" target="_blank" rel="noopener">puma.taipei/heart-island</a>）輕量化程序化建模理念延伸製作
@@ -282,7 +283,7 @@
         </div>
         <div class="help-item">
           <strong>💌 點亮單位祝福</strong>
-          <span>點擊任一建築或學院側翼，選擇 6 顆預設聖誕祝福語之一送出，即觸發星光粒子飛向 1 號島。</span>
+          <span>點擊任一建築或學院側翼，選擇 9 顆預設聖誕祝福語之一送出，即觸發星光粒子飛向 1 號島。</span>
         </div>
         <div class="help-item">
           <strong>🏛️ 學院島二階系所</strong>
@@ -320,7 +321,7 @@
       </div>
       <div class="celebration-verse-box" aria-live="polite">
         <div class="celebration-verse-head">
-          <span class="celebration-verse-label">📖 您的專屬聖誕經文 <span id="celebration-verse-index" class="celebration-verse-index">1 / 10</span></span>
+          <span class="celebration-verse-label">📖 您的專屬聖誕經文 <span id="celebration-verse-index" class="celebration-verse-index">1 / 9</span></span>
           <button type="button" id="btn-shuffle-verse" class="celebration-verse-btn" title="隨機切換另一句聖誕經文">🔄 換一句經文</button>
         </div>
         <blockquote id="celebration-verse-text" class="celebration-verse-text">「在至高之處榮耀歸與神！在地上平安歸與祂所喜悅的人！」</blockquote>
@@ -336,6 +337,114 @@
         <button type="button" id="btn-dialog-replay-finale" class="dialog-secondary-btn">🎆 再看一次點燈大秀</button>
         <form method="dialog" class="dialog-footer-actions">
           <button type="submit" value="close" class="dialog-ghost-btn" autofocus>帶著祝福繼續漫步</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 原生 <dialog> 5：恩典祈禱教堂 9 張聖誕經文靈修祝福小卡 -->
+  <dialog id="chapel-dialog" closedby="any" aria-labelledby="chapel-title">
+    <div class="dialog-card chapel-card">
+      <div class="dialog-header">
+        <h1 id="chapel-title">⛪ 恩典祈禱教堂・聖誕靈修小卡</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="dialog-x-btn" aria-label="關閉教堂靈修小卡視窗">✕</button>
+        </form>
+      </div>
+
+      <div class="chapel-top-bar">
+        <span class="chapel-read-badge">📖 已細讀 <strong id="chapel-read-count">1</strong> / 9 篇</span>
+        <button type="button" id="btn-chapel-random" class="chapel-random-btn">✨ 星光隨機再抽一張</button>
+      </div>
+
+      <div class="chapel-flip-stage">
+        <div id="chapel-flip-card" class="chapel-flip-card">
+          <div class="chapel-face chapel-face-cover" id="chapel-flip-cover" role="button" tabindex="0" aria-label="點擊翻開您的聖誕靈修祝福卡">
+            <div class="chapel-cover-crest" aria-hidden="true">✦ ⛪ ✦</div>
+            <strong class="chapel-cover-title">恩典祈禱教堂・聖誕靈修祝福籤</strong>
+            <span class="chapel-cover-hint">星光正為您挑選一句專屬聖誕經文與靈修小品…</span>
+          </div>
+          <div class="chapel-face chapel-face-content">
+            <div class="chapel-face-head">
+              <span id="chapel-card-badge" class="chapel-card-badge">V01 ・ 路加福音 2:14</span>
+              <span class="chapel-card-subtitle">教堂靈修默想</span>
+            </div>
+            <blockquote id="chapel-card-verse" class="chapel-card-verse">「在至高之處榮耀歸與神！在地上平安歸與祂所喜悅的人！」</blockquote>
+            <div class="chapel-devotional-box">
+              <p id="chapel-card-devotional" class="chapel-card-devotional"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chapel-selector-section">
+        <div class="chapel-selector-label">🌟 自由預覽並挑選您喜愛的經文祝福（共 9 篇）：</div>
+        <div id="chapel-verse-pills" class="chapel-verse-pills" role="group" aria-label="預覽並選擇 9 篇經文靈修小卡"></div>
+      </div>
+
+      <div class="celebration-signer-box">
+        <label for="chapel-signer" class="celebration-signer-label">✍️ 靈修祝福卡署名（選填，預設「伯利恆同行者」）</label>
+        <input id="chapel-signer" class="celebration-signer-input" type="text" maxlength="20" placeholder="伯利恆同行者" autocomplete="name" />
+        <span class="celebration-signer-hint">將連同上方所選「經文＋靈修小品」在本機繪製專屬 1200×1560 紀念 PNG 小卡，絕不上傳雲端。</span>
+      </div>
+
+      <div class="celebration-actions">
+        <button type="button" id="btn-download-chapel-card" class="dialog-primary-btn">📸 下載教堂靈修祝福卡（PNG）</button>
+        <form method="dialog" class="dialog-footer-actions">
+          <button type="submit" value="close" class="dialog-ghost-btn" autofocus>返回 3D 聖誕島</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 原生 <dialog> 6：隱藏特別任務（東方尋星使者・限量 30 名兌獎特別卡） -->
+  <dialog id="secret-reward-dialog" closedby="any" aria-labelledby="secret-reward-title">
+    <div class="dialog-card secret-card">
+      <div class="dialog-header">
+        <h1 id="secret-reward-title">🌠 東方尋星使者・隱藏特別任務完成</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="dialog-x-btn" aria-label="關閉隱藏特別卡視窗">✕</button>
+        </form>
+      </div>
+      <p class="dialog-lead">
+        您細心尋遍伯利恆十字架與教堂島角落，集齊了東方三博士獻給聖嬰耶穌的三件聖誕聖禮（<strong>👑 黃金 ・ 🕯️ 乳香 ・ 🏺 沒藥</strong>），伯利恆流星雨正為您綻放！
+      </p>
+
+      <div id="secret-claim-box" class="secret-claim-box" aria-live="polite">
+        <div id="secret-claim-status" class="secret-claim-status">⏳ 正在為您確認全校限量 30 名序號與兌換驗證碼...</div>
+        <div id="secret-serial-wrap" class="secret-serial-wrap" hidden>
+          <div class="secret-serial-row">
+            <span id="secret-serial-badge" class="secret-serial-badge">No. 001 / 030</span>
+            <span class="secret-quota-tag">限量實體小禮資格（每裝置限領 1 張）</span>
+          </div>
+          <div class="secret-code-row">
+            <span class="secret-code-label">兌換驗證碼：</span>
+            <code id="secret-redeem-code" class="secret-redeem-code">MMU-STAR-0000</code>
+            <button type="button" id="btn-copy-redeem" class="secret-copy-btn" title="複製兌換驗證碼">📋 複製</button>
+          </div>
+          <p class="secret-redeem-hint">請下載下方「尋星限量特別卡 PNG」或截圖留存，憑卡上序號與兌換驗證碼可至校內指定單位核對領取實體聖誕小禮。</p>
+        </div>
+        <div id="secret-exhausted-wrap" class="secret-exhausted-wrap" hidden>
+          <strong>🌟 全校限量 30 名實體小禮已全數兌領完畢</strong>
+          <p class="secret-redeem-hint">感謝您的細心探索！您仍可欣賞伯利恆流星雨奇蹟，並下載下方「伯利恆流星雨純紀念特別卡 PNG」作為專屬收藏。</p>
+        </div>
+        <button type="button" id="btn-retry-secret-claim" class="dialog-secondary-btn" hidden>🔄 重新連線領取限量序號</button>
+      </div>
+
+      <div class="celebration-signer-box">
+        <label for="secret-signer" class="celebration-signer-label">✍️ 尋星特別卡署名（選填，預設「東方尋星使者」）</label>
+        <div class="secret-signer-row">
+          <input id="secret-signer" class="celebration-signer-input" type="text" maxlength="20" placeholder="東方尋星使者" autocomplete="name" />
+          <button type="button" id="btn-save-secret-signer" class="secret-save-signer-btn">💾 儲存署名</button>
+        </div>
+        <span id="secret-signer-status" class="celebration-signer-hint" aria-live="polite">輸入姓名／暱稱後，點「💾 儲存署名」或直接「下載特別卡」即自動同步寫入後台領獎名冊，方便現場核對。</span>
+      </div>
+
+      <div class="celebration-actions">
+        <button type="button" id="btn-download-secret-card" class="dialog-primary-btn">📸 下載尋星限量特別卡（PNG）</button>
+        <button type="button" id="btn-replay-meteors" class="dialog-secondary-btn">🌠 再看一次伯利恆流星雨</button>
+        <form method="dialog" class="dialog-footer-actions">
+          <button type="submit" value="close" class="dialog-ghost-btn" autofocus>帶著星光繼續漫步</button>
         </form>
       </div>
     </div>
