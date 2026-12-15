@@ -2329,6 +2329,11 @@
     const domes = [];
     const flashes = [];
     const meteors = [];
+    const sharedMeteorCoreGeo = new THREE.SphereGeometry(1, 10, 10);
+    const sharedMeteorHaloGeo = new THREE.SphereGeometry(1, 10, 10);
+    const sharedMeteorTailGeo = new THREE.ConeGeometry(1, 1, 8, 1, true);
+    sharedMeteorTailGeo.rotateX(-Math.PI / 2);
+    sharedMeteorTailGeo.translate(0, 0, -0.5);
 
     function makeSparkTexture() {
       const c = document.createElement('canvas');
@@ -2693,30 +2698,77 @@
       }
     }
 
-    function triggerMeteorShower(count = 22) {
+    function triggerMeteorShower(count = 76) {
       if (prefersReducedMotion) return;
       const baseNow = performance.now();
+      const palette = [0xfef08a, 0x38bdf8, 0xc084fc, 0xfb7185, 0xffffff, 0x34d399];
       for (let i = 0; i < count; i++) {
-        const sx = -88 + Math.random() * 145;
-        const sy = 50 + Math.random() * 26;
-        const sz = -70 + Math.random() * 175;
-        const dx = 46 + Math.random() * 28;
-        const dy = -(20 + Math.random() * 14);
-        const dz = 32 + Math.random() * 24;
-        const headGeo = new THREE.SphereGeometry(0.68, 8, 8);
-        const headMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
-        const head = new THREE.Mesh(headGeo, headMat);
-        head.visible = false;
-        scene.add(head);
+        const wave = Math.min(3, Math.floor((i / Math.max(1, count)) * 4));
+        const waveOffsets = [0, 1450, 3350, 5200];
+        const withinWave = (i % Math.max(1, Math.ceil(count / 4))) * 88;
+        const t0 = baseNow + waveOffsets[wave] + withinWave + Math.random() * 140;
+
+        const isBolide = wave >= 2 || (i % 5 === 0);
+        const colHex = palette[(i + wave) % palette.length];
+        const sx = -115 + Math.random() * 200;
+        const sy = 46 + Math.random() * 38;
+        const sz = -82 + Math.random() * 195;
+        const dx = 56 + Math.random() * 38;
+        const dy = -(24 + Math.random() * 18);
+        const dz = 36 + Math.random() * 28;
+
+        const headScale = isBolide ? (0.85 + Math.random() * 0.52) : (0.48 + Math.random() * 0.34);
+        const tailLen = isBolide ? (16 + Math.random() * 11) : (9 + Math.random() * 7);
+
+        const group = new THREE.Group();
+        const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.98 });
+        const coreMesh = new THREE.Mesh(sharedMeteorCoreGeo, coreMat);
+        coreMesh.scale.setScalar(headScale);
+
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: colHex,
+          transparent: true,
+          opacity: 0.58,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const haloMesh = new THREE.Mesh(sharedMeteorHaloGeo, haloMat);
+        haloMesh.scale.setScalar(headScale * 2.4);
+
+        const tailMat = new THREE.MeshBasicMaterial({
+          color: colHex,
+          transparent: true,
+          opacity: 0.68,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const tailMesh = new THREE.Mesh(sharedMeteorTailGeo, tailMat);
+        tailMesh.scale.set(headScale * 0.65, headScale * 0.65, tailLen);
+
+        group.add(coreMesh, haloMesh, tailMesh);
+        group.visible = false;
+        const startPos = new THREE.Vector3(sx, sy, sz);
+        const endPos = new THREE.Vector3(sx + dx, sy + dy, sz + dz);
+        group.position.copy(startPos);
+        group.lookAt(endPos);
+        scene.add(group);
+
         meteors.push({
-          head,
-          headGeo,
-          headMat,
-          start: new THREE.Vector3(sx, sy, sz),
-          end: new THREE.Vector3(sx + dx, sy + dy, sz + dz),
-          col: new THREE.Color(i % 3 === 0 ? 0x7dd3fc : 0xfef08a),
-          t0: baseNow + i * 190,
-          duration: 860 + Math.random() * 340
+          group,
+          coreMat,
+          haloMat,
+          tailMesh,
+          tailMat,
+          headScale,
+          tailLen,
+          isBolide,
+          colHex,
+          start: startPos,
+          end: endPos,
+          col: new THREE.Color(colHex),
+          t0,
+          duration: (isBolide ? 920 : 760) + Math.random() * 340
         });
       }
     }
@@ -2917,32 +2969,57 @@
         sparkGeo.attributes.color.needsUpdate = true;
       }
 
-      // Secret Quest Golden Meteor Shower
+      // Secret Quest Aurora Meteor Shower (multi-wave luminous tails + bolide starlight bursts)
       const mWhite = new THREE.Color(0xffffff);
       for (let i = meteors.length - 1; i >= 0; i--) {
         const m = meteors[i];
         if (now < m.t0) continue;
         const u = Math.min(1, (now - m.t0) / m.duration);
-        m.head.visible = true;
-        m.head.position.lerpVectors(m.start, m.end, u);
-        m.headMat.opacity = u < 0.8 ? 0.95 : Math.max(0, (1 - u) * 4.75);
-        for (let k = 0; k < 2; k++) {
+        m.group.visible = true;
+        m.group.position.lerpVectors(m.start, m.end, u);
+        m.group.lookAt(m.end);
+        const envAlpha = u < 0.14 ? (u / 0.14) : (u > 0.82 ? Math.max(0, (1 - u) / 0.18) : 1.0);
+        m.coreMat.opacity = 0.98 * envAlpha;
+        m.haloMat.opacity = 0.62 * envAlpha;
+        m.tailMat.opacity = 0.72 * envAlpha;
+        const tailScaleZ = m.tailLen * (u < 0.18 ? (u / 0.18) : (u > 0.84 ? Math.max(0.1, (1 - u) / 0.16) : 1.0));
+        m.tailMesh.scale.set(m.headScale * 0.68, m.headScale * 0.68, Math.max(0.5, tailScaleZ));
+
+        const sparkCount = m.isBolide ? 6 : 4;
+        for (let k = 0; k < sparkCount; k++) {
           allocSpark(
-            m.head.position.x + (Math.random() - 0.5) * 0.6,
-            m.head.position.y + (Math.random() - 0.5) * 0.6,
-            m.head.position.z + (Math.random() - 0.5) * 0.6,
-            (Math.random() - 0.5) * 2.4,
-            (Math.random() - 0.5) * 1.8,
-            (Math.random() - 0.5) * 2.4,
+            m.group.position.x + (Math.random() - 0.5) * 1.1,
+            m.group.position.y + (Math.random() - 0.5) * 1.1,
+            m.group.position.z + (Math.random() - 0.5) * 1.1,
+            (Math.random() - 0.5) * 3.8,
+            (Math.random() - 0.5) * 2.6,
+            (Math.random() - 0.5) * 3.8,
             k === 0 ? mWhite : m.col,
-            0.55 + Math.random() * 0.35,
-            0.35
+            0.65 + Math.random() * 0.55,
+            0.34
           );
         }
         if (u >= 1) {
-          scene.remove(m.head);
-          m.headGeo.dispose();
-          m.headMat.dispose();
+          if (m.isBolide) {
+            for (let b = 0; b < 26; b++) {
+              const theta = Math.random() * Math.PI * 2;
+              const phi = Math.acos(2 * Math.random() - 1);
+              const spd = 7 + Math.random() * 11;
+              allocSpark(
+                m.end.x, m.end.y, m.end.z,
+                Math.sin(phi) * Math.cos(theta) * spd,
+                Math.cos(phi) * spd,
+                Math.sin(phi) * Math.sin(theta) * spd,
+                b % 3 === 0 ? mWhite : m.col,
+                0.75 + Math.random() * 0.45,
+                0.30
+              );
+            }
+          }
+          scene.remove(m.group);
+          m.coreMat.dispose();
+          m.haloMat.dispose();
+          m.tailMat.dispose();
           meteors.splice(i, 1);
         }
       }
@@ -3698,6 +3775,48 @@
     scheduleClose();
   }
 
+  let relicBannerTimer = null;
+  function dismissRelicDiscoveryBanner() {
+    if (relicBannerTimer) {
+      clearTimeout(relicBannerTimer);
+      relicBannerTimer = null;
+    }
+    const banner = document.getElementById('relic-discovery-banner');
+    if (banner) banner.hidden = true;
+  }
+
+  function showRelicDiscoveryBanner(relicData, found, total) {
+    const banner = document.getElementById('relic-discovery-banner');
+    if (!banner) return;
+    const badgeEl = document.getElementById('relic-disc-badge');
+    const iconEl = document.getElementById('relic-disc-icon');
+    const titleEl = document.getElementById('relic-disc-title');
+    const descEl = document.getElementById('relic-disc-desc');
+    const dotsEl = document.getElementById('relic-disc-dots');
+
+    const rem = total - found;
+    if (badgeEl) badgeEl.textContent = `✨ 隱藏發現 ${found} / ${total}`;
+    if (iconEl) iconEl.textContent = relicData.icon || '✦';
+    if (titleEl) titleEl.textContent = `已尋獲「${relicData.name}」！`;
+    if (descEl) {
+      descEl.textContent = rem > 0
+        ? `島嶼角落還有 ${rem} 件閃耀微光的神秘發光物，繼續探索收集全套聖禮吧！`
+        : '您已集齊全部 3 件聖誕聖禮！';
+    }
+    if (dotsEl) {
+      dotsEl.innerHTML = Array.from({ length: total }, (_, idx) => (
+        `<span class="relic-dot${idx < found ? ' lit' : ''}">${idx < found ? '★' : '☆'}</span>`
+      )).join('');
+    }
+    banner.hidden = false;
+    announce(`隱藏發現 ${found}/${total}：已尋獲「${relicData.name}」，還有 ${rem} 件發光物等待探索`);
+
+    if (relicBannerTimer) clearTimeout(relicBannerTimer);
+    relicBannerTimer = window.setTimeout(() => {
+      dismissRelicDiscoveryBanner();
+    }, 5500);
+  }
+
   async function submitBlessing(targetUnitId, blessingId) {
     const meta = world.unitMetaMap.get(targetUnitId);
     const blessing = DATA.blessings.find((b) => b.id === blessingId);
@@ -4053,7 +4172,7 @@
           ${visited >= total ? '🎆 恭喜您已走遍並點亮全部 12 座十字架島嶼！極光與金光外環已為您常駐點亮。' : '每當您為任一座島上的單位送出聖誕祝福，該座島嶼便會點亮並記錄在此；集滿 12 島將施放全島星光極光煙火大秀！'}
         </p>
         ${showReplayCta ? `<button type="button" id="btn-progress-replay-finale" class="progress-replay-btn">${replayLabel}</button>` : ''}
-        ${(secretRelicsFound.size >= (DATA.secretRelics || []).length || isPreviewSecret) ? `<button type="button" id="btn-progress-open-secret" class="progress-replay-btn" style="margin-top:6px;">🌠 查看尋星限量特別卡</button>` : ''}
+        ${(secretRelicsFound.size >= (DATA.secretRelics || []).length || isPreviewSecret) ? `<button type="button" id="btn-progress-open-secret" class="progress-replay-btn" style="margin-top:6px;">🌠 查看東方尋星專屬特別卡</button>` : ''}
       </div>
       <div class="progress-grid">${gridHtml}</div>
     `;
@@ -4611,6 +4730,129 @@
     }
   }
 
+  /* Full-Screen 8.5s Aurora Meteor Shower Show for Secret Quest Completion */
+  let meteorShowState = null;
+
+  function finishMeteorShow() {
+    if (!meteorShowState) return;
+    const wasPreview = meteorShowState.isPreview;
+    meteorShowState = null;
+    document.body.classList.remove('finale-active');
+    const banner = document.getElementById('meteor-banner');
+    if (banner) banner.hidden = true;
+    world.manger.starMesh.scale.setScalar(1);
+    env.setRadiantLevel(radiantCompleted ? 0.52 : 0);
+    openSecretRewardDialog({ isPreview: wasPreview });
+  }
+
+  function triggerMeteorShow({ isReplay = false, isPreview = false } = {}) {
+    stopTour();
+    closeDetailCard();
+    dismissRelicDiscoveryBanner();
+    if (finaleState) finishGrandFinale();
+
+    document.body.classList.add('finale-active');
+    const banner = document.getElementById('meteor-banner');
+    const bannerTitle = document.getElementById('meteor-banner-title');
+    if (banner) banner.hidden = false;
+    if (bannerTitle) {
+      bannerTitle.textContent = isReplay
+        ? '重溫東方尋星奇蹟・伯利恆極光流星雨璀璨綻放'
+        : '奇蹟降臨！東方三聖禮齊聚・伯利恆極光流星雨為您綻放';
+    }
+
+    if (prefersReducedMotion) {
+      meteorShowState = { reduced: true, start: performance.now(), isPreview };
+      env.setRadiantLevel(1.0);
+      playFinaleAudioCue('climax');
+      window.setTimeout(() => finishMeteorShow(), 1200);
+      return;
+    }
+
+    const offset = isMobileViewport() ? new THREE.Vector3(70, 64, 152) : new THREE.Vector3(74, 58, 144);
+    animateCameraTo(new THREE.Vector3(0, 14, 22), offset, 1600);
+    playFinaleAudioCue('convergence');
+    env.setRadiantLevel(1.45);
+    starFx.triggerMeteorShower(76);
+
+    const meteorFireworks = [
+      // Wave A (2.1s): 4 aurora starbursts framing the night sky
+      { time: 2100, x: -48, z: -12, apex: 52, c1: 0xc084fc, c2: 0xfef08a, style: 'ring_star', scale: 1.24 },
+      { time: 2260, x: 48, z: -12, apex: 52, c1: 0x38bdf8, c2: 0xffffff, style: 'ring_star', scale: 1.24 },
+      { time: 2420, x: -34, z: 48, apex: 50, c1: 0xfef08a, c2: 0xfb7185, style: 'willow', scale: 1.28 },
+      { time: 2580, x: 34, z: 48, apex: 50, c1: 0x34d399, c2: 0xfef08a, style: 'willow', scale: 1.28 },
+      // Wave B (4.3s): High-altitude cross & chapel starburst fan
+      { time: 4300, x: 0, z: -48, apex: 56, c1: 0xfef08a, c2: 0xc084fc, style: 'ring_star', scale: 1.32 },
+      { time: 4460, x: -56, z: 62, apex: 48, c1: 0xfb7185, c2: 0xffffff, style: 'chrysanthemum', scale: 1.24 },
+      { time: 4620, x: 56, z: 24, apex: 52, c1: 0x38bdf8, c2: 0xfde047, style: 'chrysanthemum', scale: 1.24 },
+      { time: 4780, x: 0, z: 92, apex: 54, c1: 0xc084fc, c2: 0xfef08a, style: 'willow', scale: 1.32 },
+      // Wave C (6.1s): Grand finale starburst salvo around Bethlehem Star
+      { time: 6100, x: -38, z: 4, apex: 58, c1: 0xfde047, c2: 0xffffff, style: 'ring_star', scale: 1.34 },
+      { time: 6220, x: 38, z: 4, apex: 58, c1: 0xc084fc, c2: 0x38bdf8, style: 'ring_star', scale: 1.34 },
+      { time: 6360, x: 0, z: 44, apex: 60, c1: 0xfb7185, c2: 0xfef08a, style: 'willow', scale: 1.38 },
+      { time: 6520, x: 0, z: 0, apex: 66, c1: 0xffffff, c2: 0xf5c451, style: 'willow', scale: 1.46 }
+    ];
+
+    meteorShowState = {
+      reduced: false,
+      start: performance.now(),
+      isPreview,
+      domeFired: false,
+      wave2Fired: false,
+      wave3Fired: false,
+      echoFired: false,
+      rocketsSent: new Array(meteorFireworks.length).fill(false),
+      meteorFireworks
+    };
+  }
+
+  function updateMeteorShow(now, elapsed) {
+    if (!meteorShowState || meteorShowState.reduced) return;
+    const tMs = now - meteorShowState.start;
+
+    if (!meteorShowState.domeFired && tMs >= 250) {
+      meteorShowState.domeFired = true;
+      starFx.spawnStarlightDome(new THREE.Vector3(0, 11.8, 0), 96, 1750, 0xc084fc);
+      starFx.spawnShockwaveRing(new THREE.Vector3(0, 8, 0), 165, 2200, 0xfef08a, 0.92);
+    }
+    if (!meteorShowState.wave2Fired && tMs >= 2100) {
+      meteorShowState.wave2Fired = true;
+      playFinaleAudioCue('climax');
+      starFx.spawnShockwaveRing(new THREE.Vector3(0, 10, 0), 175, 2300, 0x7dd3fc, 0.90);
+    }
+    if (!meteorShowState.wave3Fired && tMs >= 4300) {
+      meteorShowState.wave3Fired = true;
+      playFinaleAudioCue('climax');
+      starFx.spawnShockwaveRing(new THREE.Vector3(0, 7, 0), 182, 2300, 0xfde047, 0.94);
+    }
+    if (!meteorShowState.echoFired && tMs >= 6100) {
+      meteorShowState.echoFired = true;
+      playFinaleAudioCue('climax');
+    }
+
+    meteorShowState.meteorFireworks.forEach((fw, idx) => {
+      if (!meteorShowState.rocketsSent[idx] && tMs >= fw.time) {
+        meteorShowState.rocketsSent[idx] = true;
+        starFx.launchFireworkRocket(
+          new THREE.Vector3(fw.x, 3.0, fw.z),
+          fw.apex,
+          fw.c1,
+          fw.c2,
+          () => playFinaleAudioCue('firework'),
+          fw.style,
+          fw.scale
+        );
+      }
+    });
+
+    const pulse = 1 + Math.sin(elapsed * 8.0) * 0.14;
+    world.manger.starMesh.scale.setScalar(1.75 * pulse);
+
+    if (tMs >= 8400) {
+      finishMeteorShow();
+    }
+  }
+
   function wrapCjkText(cCtx, str, maxWidth) {
     const noStart = '，。！？；：、」』）';
     const out = [];
@@ -5088,92 +5330,25 @@
     } catch (_) {}
   }
 
-  function renderSecretClaimBox(claimObj, errMsg = '') {
-    const statusEl = document.getElementById('secret-claim-status');
-    const serialWrap = document.getElementById('secret-serial-wrap');
-    const exWrap = document.getElementById('secret-exhausted-wrap');
-    const retryBtn = document.getElementById('btn-retry-secret-claim');
-    const saveSignerBtn = document.getElementById('btn-save-secret-signer');
-    const signerInput = document.getElementById('secret-signer');
-    const signerStatusEl = document.getElementById('secret-signer-status');
-
-    if (errMsg) {
-      if (statusEl) statusEl.textContent = errMsg;
-      if (serialWrap) serialWrap.hidden = true;
-      if (exWrap) exWrap.hidden = true;
-      if (retryBtn) retryBtn.hidden = false;
-      if (saveSignerBtn) saveSignerBtn.hidden = true;
-      return;
-    }
-
-    if (retryBtn) retryBtn.hidden = true;
-    if (!claimObj) {
-      if (statusEl) statusEl.textContent = '⏳ 正在為您確認全校限量 30 名序號與兌換驗證碼...';
-      if (serialWrap) serialWrap.hidden = true;
-      if (exWrap) exWrap.hidden = true;
-      if (saveSignerBtn) saveSignerBtn.hidden = true;
-      return;
-    }
-
-    if (claimObj.status === 'claimed') {
-      if (statusEl) {
-        statusEl.textContent = claimObj.isPreview
-          ? '✨ 預覽模式：以下為限量 30 名序號特別卡展示範例'
-          : (claimObj.isLocalDemo ? '✨ 本機展示模式：以下為限量特別卡展示編號' : '🎉 恭喜搶先獲得全校限量 30 名實體聖誕小禮資格！');
-      }
-      const serialStr = `No. ${String(claimObj.serial).padStart(3, '0')} / ${String(claimObj.limit || 30).padStart(3, '0')}`;
-      const sbEl = document.getElementById('secret-serial-badge');
-      const rcEl = document.getElementById('secret-redeem-code');
-      if (sbEl) sbEl.textContent = serialStr;
-      if (rcEl) rcEl.textContent = claimObj.redeemCode;
-      if (serialWrap) serialWrap.hidden = false;
-      if (exWrap) exWrap.hidden = true;
-      if (saveSignerBtn) saveSignerBtn.hidden = false;
-      if (claimObj.signerHint && claimObj.signerHint !== '東方尋星使者') {
-        if (signerInput && !signerInput.value.trim()) signerInput.value = claimObj.signerHint;
-        if (signerStatusEl) signerStatusEl.textContent = `✅ 目前後台領獎名冊署名：${claimObj.signerHint}`;
-      }
-    } else {
-      if (statusEl) statusEl.textContent = '🌠 伯利恆流星雨已為您點亮！';
-      if (serialWrap) serialWrap.hidden = true;
-      if (exWrap) exWrap.hidden = false;
-      if (saveSignerBtn) saveSignerBtn.hidden = true;
-    }
-  }
-
   async function syncSecretSignerToBackend({ silent = false } = {}) {
     const signerInput = document.getElementById('secret-signer');
     const signerStatusEl = document.getElementById('secret-signer-status');
-    const saveBtn = document.getElementById('btn-save-secret-signer');
     const signer = ((signerInput || {}).value || '').trim().slice(0, 20);
 
-    if (!signer) {
-      if (!silent) showToast('請先輸入您要登記的署名名稱');
-      return false;
-    }
+    if (!signer) return false;
 
     if ((isPreviewSecret && (!secretClaimState || secretClaimState.isPreview))
       || !DATA.config.appsScriptUrl
       || (secretClaimState && secretClaimState.isLocalDemo)) {
       if (signerStatusEl) {
-        signerStatusEl.textContent = `✨ 預覽／本機展示模式已套用署名「${signer}」（不寫入正式試算表）`;
+        signerStatusEl.textContent = `✨ 展示模式已套用榮譽署名「${signer}」（不寫入正式統計表）`;
       }
-      if (!silent) showToast(`✨ 展示模式已套用署名「${signer}」`);
       return true;
     }
 
-    if (!secretClaimState || secretClaimState.status !== 'claimed' || !secretClaimState.redeemCode) {
-      return false;
-    }
-
-    if (secretClaimState.signerHint === signer) {
-      if (signerStatusEl) signerStatusEl.textContent = `✅ 署名「${signer}」已同步登記於後台領獎名冊`;
-      if (!silent) showToast(`✅ 署名「${signer}」已在領獎名冊中`);
+    if (secretClaimState && secretClaimState.signerHint === signer) {
       return true;
     }
-
-    if (saveBtn) saveBtn.disabled = true;
-    if (signerStatusEl) signerStatusEl.textContent = `⏳ 正在將署名「${signer}」同步寫入後台領獎名冊...`;
 
     try {
       const resp = await fetch(DATA.config.appsScriptUrl, {
@@ -5182,61 +5357,42 @@
         body: JSON.stringify({
           action: 'updateSecretSigner',
           clientTag: getClientTag(),
-          redeemCode: secretClaimState.redeemCode,
+          recordId: (secretClaimState && (secretClaimState.recordId || secretClaimState.redeemCode)) || '',
           signerHint: signer
         })
       });
       const json = await resp.json();
       if (json && json.ok) {
-        secretClaimState.signerHint = json.signerHint || signer;
+        secretClaimState = Object.assign({}, secretClaimState || { status: 'recorded' }, {
+          status: 'recorded',
+          recordId: json.recordId || (secretClaimState && secretClaimState.recordId) || '',
+          signerHint: json.signerHint || signer
+        });
         saveSecretProgress();
-        if (signerStatusEl) signerStatusEl.textContent = `✅ 已將署名「${secretClaimState.signerHint}」同步寫入後台領獎名冊！`;
-        if (!silent) showToast(`✅ 署名「${secretClaimState.signerHint}」已寫入後台試算表！`);
+        if (signerStatusEl) {
+          signerStatusEl.textContent = `✅ 已為「${secretClaimState.signerHint}」生成特別卡並留存尋星紀念紀錄`;
+        }
+        if (!silent) showToast(`✅ 已記錄署名「${secretClaimState.signerHint}」`);
         return true;
       }
-      throw new Error((json && json.error) || '無法更新署名');
     } catch (err) {
-      console.warn('Secret signer update failed:', err);
-      if (signerStatusEl) {
-        signerStatusEl.textContent = '⚠️ 署名同步失敗（圖卡仍會印上您的署名），請再點「💾 儲存署名」重試。';
-      }
-      if (!silent) showToast('⚠️ 署名同步後台失敗，請稍後再按「💾 儲存署名」重試。');
-      return false;
-    } finally {
-      if (saveBtn) saveBtn.disabled = false;
+      console.warn('Silent secret signer sync failed:', err);
     }
+    return false;
   }
 
   async function requestSecretClaim({ isPreview = false } = {}) {
-    if (isPreview) {
-      renderSecretClaimBox({
-        status: 'claimed',
-        serial: 1,
-        limit: 30,
-        redeemCode: 'MMU-STAR-DEMO',
-        isPreview: true
-      });
-      return;
-    }
+    if (isPreview) return;
+    if (secretClaimState && secretClaimState.status === 'recorded') return;
 
-    if (secretClaimState && (secretClaimState.status === 'claimed' || secretClaimState.status === 'exhausted')) {
-      renderSecretClaimBox(secretClaimState);
-      return;
-    }
-
-    renderSecretClaimBox(null);
     const url = DATA.config.appsScriptUrl;
     if (!url) {
       secretClaimState = {
-        status: 'claimed',
-        serial: 1,
-        limit: 30,
-        redeemCode: 'MMU-DEMO-7K4P',
+        status: 'recorded',
         isLocalDemo: true,
         claimedAt: new Date().toISOString()
       };
       saveSecretProgress();
-      renderSecretClaimBox(secretClaimState);
       return;
     }
 
@@ -5252,20 +5408,24 @@
         })
       });
       const json = await resp.json();
-      if (json && json.ok && (json.status === 'claimed' || json.status === 'exhausted')) {
+      if (json && json.ok) {
         secretClaimState = json;
         saveSecretProgress();
-        renderSecretClaimBox(secretClaimState);
-      } else {
-        throw new Error((json && json.error) || '無法取得限量名額');
       }
     } catch (err) {
-      console.warn('Secret claim failed:', err);
-      renderSecretClaimBox(null, '⚠️ 目前無法連線至限量序號主機，請點下方「重新連線」或先下載純紀念版圖卡。');
+      console.warn('Silent secret quest tracking failed:', err);
     }
   }
 
   function openSecretRewardDialog({ isPreview = false } = {}) {
+    const signerInput = document.getElementById('secret-signer');
+    const signerStatusEl = document.getElementById('secret-signer-status');
+    if (secretClaimState && secretClaimState.signerHint && secretClaimState.signerHint !== '東方尋星使者') {
+      if (signerInput && !signerInput.value.trim()) signerInput.value = secretClaimState.signerHint;
+      if (signerStatusEl) {
+        signerStatusEl.textContent = `✅ 已記錄尋星紀念署名：「${secretClaimState.signerHint}」（可隨時修改並重新下載特別卡）`;
+      }
+    }
     const dlg = document.getElementById('secret-reward-dialog');
     if (dlg && !dlg.open && typeof dlg.showModal === 'function') {
       dlg.showModal();
@@ -5282,33 +5442,30 @@
     saveSecretProgress();
 
     const pos = entry.group.position.clone();
-    starFx.spawnBurst(pos, 18);
+    starFx.spawnShockwaveRing(pos, 16, 1100, entry.data.color, 0.85);
+    starFx.spawnBurst(pos, 26);
     starFx.launchBlessingStar(pos, new THREE.Vector3(0, 11.8, 0), 1050);
 
     const total = (DATA.secretRelics || []).length;
     const found = secretRelicsFound.size;
     if (found < total) {
       playFinaleAudioCue('convergence');
-      const rem = total - found;
-      showToast(`✦ 隱藏發現 (${found}/${total})：你尋獲了「${entry.data.name}」——還有 ${rem} 件聖誕聖禮靜靜藏在島嶼之間…`);
+      if (navigator.vibrate) {
+        try { navigator.vibrate(25); } catch (_) {}
+      }
+      showRelicDiscoveryBanner(entry.data, found, total);
     } else {
-      playFinaleAudioCue('climax');
-      const offset = isMobileViewport() ? new THREE.Vector3(68, 86, 150) : new THREE.Vector3(72, 82, 146);
-      animateCameraTo(new THREE.Vector3(0, 10, 24), offset, 1500);
-      starFx.triggerMeteorShower(22);
-      showToast('🌠 奇蹟降臨！你集齊了黃金、乳香與沒藥——伯利恆流星雨為你綻放！');
+      if (navigator.vibrate) {
+        try { navigator.vibrate([30, 40, 50]); } catch (_) {}
+      }
       renderProgressTab();
-      window.setTimeout(() => openSecretRewardDialog({ isPreview: false }), 2500);
+      triggerMeteorShow({ isReplay: false, isPreview: false });
     }
   }
 
   function generateSecretSpecialCardPng() {
     const signerRaw = (document.getElementById('secret-signer') || {}).value || '';
     const signer = signerRaw.trim().slice(0, 20) || '東方尋星使者';
-    const activeClaim = (isPreviewSecret && !secretClaimState)
-      ? { status: 'claimed', serial: 1, limit: 30, redeemCode: 'MMU-STAR-DEMO' }
-      : secretClaimState;
-    const isLimitedPrize = !!(activeClaim && activeClaim.status === 'claimed' && activeClaim.redeemCode);
 
     const canvas = document.createElement('canvas');
     canvas.width = 1200;
@@ -5322,19 +5479,27 @@
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Shooting star streaks on background
-    for (let i = 0; i < 8; i++) {
-      const sx = 140 + (i * 145) % 900;
-      const sy = 100 + (i * 130) % 420;
-      const grad = ctx.createLinearGradient(sx, sy, sx + 170, sy + 85);
-      grad.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
+    // Dazzling meteor streaks & starlight specks on background
+    for (let i = 0; i < 12; i++) {
+      const sx = 90 + (i * 157) % 940;
+      const sy = 80 + (i * 123) % 520;
+      const grad = ctx.createLinearGradient(sx, sy, sx + 190, sy + 95);
+      grad.addColorStop(0, i % 2 === 0 ? 'rgba(254, 240, 138, 0.78)' : 'rgba(192, 132, 252, 0.68)');
       grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = i % 3 === 0 ? 4 : 2.5;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.lineTo(sx + 170, sy + 85);
+      ctx.lineTo(sx + 190, sy + 95);
       ctx.stroke();
+    }
+    for (let i = 0; i < 110; i++) {
+      const px = ((i * 229 + 41) % 1160) + 20;
+      const py = ((i * 347 + 67) % 1440) + 30;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(254, 240, 138, 0.72)' : 'rgba(221, 214, 254, 0.5)';
+      ctx.beginPath();
+      ctx.arc(px, py, i % 5 === 0 ? 2.4 : 1.2, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
@@ -5347,104 +5512,113 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fde68a';
     ctx.font = '700 30px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('馬偕醫學大學・伯利恆十字架 3D 聖誕互動島', 600, 134);
+    ctx.fillText('馬偕醫學大學・伯利恆十字架 3D 聖誕互動島', 600, 126);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 54px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('東方尋星使者 專屬特別卡', 600, 212);
+    ctx.font = '800 56px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('東方尋星使者 專屬特別卡', 600, 202);
 
     ctx.fillStyle = '#c4b5fd';
-    ctx.font = '700 26px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('👑 黃金寶盒  ・  🕯️ 乳香金爐  ・  🏺 沒藥玉瓶', 600, 272);
+    ctx.font = '700 28px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('👑 黃金寶盒  ・  🕯️ 乳香金爐  ・  🏺 沒藥玉瓶', 600, 262);
 
-    // Radiant Star Emblem
+    // Radiant Star Emblem (compact at y=408 to empower Dual Hero Focus below)
     const sx = 600;
-    const sy = 450;
-    const starHalo = ctx.createRadialGradient(sx, sy, 10, sx, sy, 165);
-    starHalo.addColorStop(0, 'rgba(254, 240, 138, 0.56)');
-    starHalo.addColorStop(0.55, 'rgba(196, 181, 253, 0.2)');
+    const sy = 408;
+    const starHalo = ctx.createRadialGradient(sx, sy, 8, sx, sy, 128);
+    starHalo.addColorStop(0, 'rgba(254, 240, 138, 0.58)');
+    starHalo.addColorStop(0.55, 'rgba(196, 181, 253, 0.22)');
     starHalo.addColorStop(1, 'rgba(196, 181, 253, 0)');
     ctx.fillStyle = starHalo;
     ctx.beginPath();
-    ctx.arc(sx, sy, 165, 0, Math.PI * 2);
+    ctx.arc(sx, sy, 128, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = '#fef08a';
-    ctx.lineWidth = 5;
-    [[0, -105], [105, 0], [-65, -65], [65, -65]].forEach(([dx, dy]) => {
+    ctx.lineWidth = 4.5;
+    [[0, -88], [88, 0], [-56, -56], [56, -56]].forEach(([dx, dy]) => {
       ctx.beginPath();
       ctx.moveTo(sx - dx, sy - dy);
       ctx.lineTo(sx + dx, sy + dy);
       ctx.stroke();
     });
 
-    // Prize Redemption or Pure Commemorative Plaque (y=645..955)
-    ctx.fillStyle = 'rgba(245, 196, 81, 0.14)';
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+    // Hero 1: Radiant Honor Signer Plaque (y=556..772)
+    ctx.fillStyle = 'rgba(245, 196, 81, 0.16)';
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.78)';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(140, 645, 920, 310, 26);
-    ctx.fill();
-    ctx.stroke();
-
-    if (isLimitedPrize) {
-      const serialStr = `No. ${String(activeClaim.serial).padStart(3, '0')} / ${String(activeClaim.limit || 30).padStart(3, '0')}`;
-      ctx.fillStyle = '#fde047';
-      ctx.font = '800 42px "JetBrains Mono", "Consolas", sans-serif';
-      ctx.fillText(`限量榮耀編號  ${serialStr}`, 600, 725);
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '700 28px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-      ctx.fillText('實體獎品兌換驗證碼', 600, 788);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 56px "JetBrains Mono", "Consolas", sans-serif';
-      ctx.fillText(activeClaim.redeemCode, 600, 862);
-
-      ctx.fillStyle = '#bbf7d0';
-      ctx.font = '600 22px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-      ctx.fillText('憑本特別卡與驗證碼可至校內指定單位核對領取聖誕小禮', 600, 920);
-    } else {
-      ctx.fillStyle = '#fde047';
-      ctx.font = '800 38px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-      ctx.fillText('伯利恆流星雨 探索純紀念版', 600, 760);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '600 26px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-      ctx.fillText('您已尋獲隱藏在十字架與教堂間的三件東方聖禮', 600, 830);
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = '600 22px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-      ctx.fillText('（全校限量 30 名實體小禮已兌領完畢，謹致上星夜紀念祝福）', 600, 888);
-    }
-
-    // Signer ribbon
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.strokeStyle = 'rgba(196, 181, 253, 0.45)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(190, 1020, 820, 128, 22);
+    ctx.roundRect(120, 556, 960, 216, 26);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#fde68a';
-    ctx.font = '700 25px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('尋星榮譽署名', 600, 1066);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 42px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText(signer, 600, 1122);
+    ctx.font = '700 28px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('✦ 東方尋星榮譽署名 ✦', 600, 612);
 
-    ctx.fillStyle = '#f1f5f9';
-    ctx.font = '600 27px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('「他們看見那星，就大大地歡喜。」 — 馬太福音 2:10', 600, 1244);
+    const sFit = fitWrappedCjkFont(ctx, signer, {
+      maxWidth: 860,
+      maxHeight: 88,
+      minSize: 40,
+      maxSize: 66,
+      weight: 800,
+      lineHeightRatio: 1.2
+    });
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 ${sFit.size}px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif`;
+    ctx.shadowColor = 'rgba(250, 204, 21, 0.52)';
+    ctx.shadowBlur = 16;
+    ctx.textBaseline = 'middle';
+    const sLine = sFit.lines.join(' ');
+    ctx.fillText(sLine, 600, 694);
+    ctx.shadowBlur = 0;
+    ctx.textBaseline = 'alphabetic';
+
+    // Hero 2: Matthew 2:10-11 Gold-Framed Scripture Panel (y=804..1180)
+    ctx.fillStyle = 'rgba(12, 18, 42, 0.84)';
+    ctx.strokeStyle = 'rgba(196, 181, 253, 0.56)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(96, 804, 1008, 376, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    const matthewText = '「他們看見那星，就大大地歡喜；進了房子，看見小孩子和祂母親馬利亞，就俯伏拜那小孩子，揭開寶盒，拿黃金、乳香、沒藥為禮物獻給祂。」';
+    const mFit = fitWrappedCjkFont(ctx, matthewText, {
+      maxWidth: 924,
+      maxHeight: 266,
+      minSize: 30,
+      maxSize: 44,
+      weight: 700,
+      lineHeightRatio: 1.44
+    });
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = `700 ${mFit.size}px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif`;
+    ctx.textBaseline = 'top';
+    const mBlockH = mFit.lines.length * mFit.lh;
+    const mStartY = 830 + Math.max(0, Math.floor((266 - mBlockH) * 0.5));
+    mFit.lines.forEach((ln, idx) => {
+      ctx.fillText(ln, 600, mStartY + idx * mFit.lh);
+    });
+    ctx.textBaseline = 'alphabetic';
+
+    ctx.fillStyle = '#93c5fd';
+    ctx.font = '800 30px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('— 馬太福音 2:10-11 —', 600, 1148);
 
     const now = new Date();
     const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
     ctx.fillStyle = '#d1dceb';
-    ctx.font = '700 24px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText(`尋獲紀念日：${dateStr}`, 600, 1336);
+    ctx.font = '700 26px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText(`尋獲三聖禮紀念日：${dateStr}`, 600, 1278);
+
+    ctx.fillStyle = '#c4b5fd';
+    ctx.font = '700 25px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('✦ 願伯利恆之星照亮你前行的每一步 ✦', 600, 1340);
 
     ctx.fillStyle = '#f5c451';
-    ctx.font = '700 22px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('寧願燒盡，不願銹壞 ｜ 哪裡有需要，就往哪裡去', 600, 1396);
+    ctx.font = '700 23px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('寧願燒盡，不願銹壞 ｜ 哪裡有需要，就往哪裡去', 600, 1404);
 
     const link = document.createElement('a');
     link.download = 'MMU-Magi-Star-Special-Card.png';
@@ -5502,32 +5676,25 @@
   });
   document.getElementById('btn-download-chapel-card').addEventListener('click', generateChapelCardPng);
 
-  document.getElementById('btn-copy-redeem').addEventListener('click', () => {
-    const code = (document.getElementById('secret-redeem-code') || {}).textContent || '';
-    if (!code) return;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(() => showToast(`📋 已複製兌換驗證碼：${code}`)).catch(() => showToast(`🔑 驗證碼：${code}`));
-    } else {
-      showToast(`🔑 驗證碼：${code}`);
-    }
-  });
-  document.getElementById('btn-retry-secret-claim').addEventListener('click', () => requestSecretClaim({ isPreview: false }));
-  document.getElementById('btn-save-secret-signer').addEventListener('click', () => {
-    syncSecretSignerToBackend({ silent: false });
+  document.getElementById('btn-meteor-skip').addEventListener('click', finishMeteorShow);
+  document.getElementById('btn-relic-disc-close').addEventListener('click', dismissRelicDiscoveryBanner);
+  document.getElementById('secret-signer').addEventListener('change', () => {
+    syncSecretSignerToBackend({ silent: true });
   });
   document.getElementById('btn-download-secret-card').addEventListener('click', () => {
     generateSecretSpecialCardPng();
     const signerVal = ((document.getElementById('secret-signer') || {}).value || '').trim();
-    if (signerVal) syncSecretSignerToBackend({ silent: true });
+    if (signerVal && !(isPreviewSecret && (!secretClaimState || secretClaimState.isPreview))) {
+      syncSecretSignerToBackend({ silent: true });
+    }
   });
   document.getElementById('btn-replay-meteors').addEventListener('click', () => {
     const dlg = document.getElementById('secret-reward-dialog');
     if (dlg && dlg.open) dlg.close();
-    const offset = isMobileViewport() ? new THREE.Vector3(68, 86, 150) : new THREE.Vector3(72, 82, 146);
-    animateCameraTo(new THREE.Vector3(0, 10, 24), offset, 1200);
-    playFinaleAudioCue('climax');
-    starFx.triggerMeteorShower(22);
-    window.setTimeout(() => openSecretRewardDialog({ isPreview: isPreviewSecret && !secretClaimState }), 3000);
+    triggerMeteorShow({
+      isReplay: true,
+      isPreview: isPreviewSecret && secretRelicsFound.size < (DATA.secretRelics || []).length
+    });
   });
 
   // Splash Dialog on Load (unlocks audio via user click)
@@ -5545,11 +5712,7 @@
       }, 350);
     } else if (isPreviewSecret) {
       window.setTimeout(() => {
-        const offset = isMobileViewport() ? new THREE.Vector3(68, 86, 150) : new THREE.Vector3(72, 82, 146);
-        animateCameraTo(new THREE.Vector3(0, 10, 24), offset, 1300);
-        playFinaleAudioCue('climax');
-        starFx.triggerMeteorShower(22);
-        window.setTimeout(() => openSecretRewardDialog({ isPreview: true }), 2200);
+        triggerMeteorShow({ isReplay: false, isPreview: true });
       }, 350);
     }
   });
@@ -5846,6 +6009,7 @@
 
     updateTour();
     updateGrandFinale(performance.now(), elapsed);
+    updateMeteorShow(performance.now(), elapsed);
     controls.update();
     env.update(elapsed, dt);
     people.update(dt, pausedStoryKey, camera.position);

@@ -90,6 +90,35 @@
     </div>
   </section>
 
+  <!-- 隱藏任務集齊：8.5 秒全螢幕伯利恆極光流星雨大秀頂部橫幅 -->
+  <section id="meteor-banner" class="meteor-banner" aria-label="伯利恆極光流星雨大秀" hidden>
+    <div class="finale-banner-inner">
+      <span class="finale-banner-badge">🌠 極光流星雨大秀</span>
+      <strong id="meteor-banner-title" class="finale-banner-title">奇蹟降臨！東方三聖禮齊聚・極光流星雨為您綻放</strong>
+      <button type="button" id="btn-meteor-skip" class="finale-skip-btn">開啟專屬特別卡 ▸</button>
+    </div>
+  </section>
+
+  <!-- 隱藏發光物中上方醒目發現通知橫幅 -->
+  <section id="relic-discovery-banner" class="relic-discovery-banner" role="status" aria-live="polite" hidden>
+    <div class="relic-disc-head">
+      <span id="relic-disc-badge" class="relic-disc-badge">✨ 隱藏發現 1 / 3</span>
+      <div id="relic-disc-dots" class="relic-disc-dots" aria-hidden="true">
+        <span class="relic-dot lit">★</span>
+        <span class="relic-dot">☆</span>
+        <span class="relic-dot">☆</span>
+      </div>
+      <button type="button" id="btn-relic-disc-close" class="relic-disc-close" aria-label="關閉發現提示">✕</button>
+    </div>
+    <div class="relic-disc-body">
+      <span id="relic-disc-icon" class="relic-disc-icon" aria-hidden="true">👑</span>
+      <div class="relic-disc-text">
+        <strong id="relic-disc-title" class="relic-disc-title">已尋獲聖禮！</strong>
+        <p id="relic-disc-desc" class="relic-disc-desc">島嶼之間仍有發光物等待您的細心探索…</p>
+      </div>
+    </div>
+  </section>
+
   <!-- 側欄收合時的展開按鈕 -->
   <button id="sidebar-toggle" type="button" title="展開十字架導覽面板" aria-label="展開十字架導覽面板">✝️ 12 島導覽</button>
 
@@ -221,9 +250,10 @@
         <span>🌟 1 號島馬槽與聖經人物巡禮</span>
         <span>🎵 3 首聖誕純音樂背景配樂</span>
         <span>💌 9 句暖心祝福與教堂靈修抽卡</span>
+        <span class="splash-secret-tip">🌠 隱藏彩蛋：島嶼角落靜靜藏著閃爍微光的神秘發光物，探索時不妨多留意！</span>
       </div>
       <p class="splash-credit">
-        3D 島嶼互動架構參考 <strong>沈柏洋「HEART 政策島」</strong>（<a href="https://puma.taipei/heart-island" target="_blank" rel="noopener">puma.taipei/heart-island</a>）輕量化程序化建模理念延伸製作
+        3D 島嶼互動架構參考 <strong>沈伯洋「HEART 政策島」</strong>（<a href="https://puma.taipei/heart-island" target="_blank" rel="noopener">puma.taipei/heart-island</a>）輕量化程序化建模理念延伸製作
       </p>
       <form method="dialog" class="splash-actions">
         <button type="submit" value="music" class="dialog-primary-btn" autofocus>✨ 點亮伯利恆之星・開啟音樂進入</button>
@@ -274,7 +304,7 @@
         </form>
       </div>
       <p class="help-credit-box">
-        <strong>💡 設計架構參考來源：</strong>本網站 3D 微縮島嶼互動與零外部模型程序化建模架構，係參考 <strong>沈柏洋（Puma）「HEART 政策島」</strong>（<a href="https://puma.taipei/heart-island" target="_blank" rel="noopener">https://puma.taipei/heart-island</a>）之輕量化 Three.js 設計概念，經技術剖析後結合馬偕醫學大學 12 座十字架島嶼配置與伯利恆聖誕降生故事延伸重製，僅供校園慶祝、教育推廣與技術交流使用。
+        <strong>💡 設計架構參考來源：</strong>本網站 3D 微縮島嶼互動與零外部模型程序化建模架構，係參考 <strong>沈伯洋（Puma）「HEART 政策島」</strong>（<a href="https://puma.taipei/heart-island" target="_blank" rel="noopener">https://puma.taipei/heart-island</a>）之輕量化 Three.js 設計概念，經技術剖析後結合馬偕醫學大學 12 座十字架島嶼配置與伯利恆聖誕降生故事延伸重製，僅供校園慶祝、教育推廣與技術交流使用。
       </p>
       <div class="help-grid">
         <div class="help-item">
@@ -293,12 +323,16 @@
           <strong>✨ 聖經人物與導覽</strong>
           <span>點擊牧羊人、東方三博士或天使可看聖經故事，或點擊「✨ 伯利恆之夜導覽」自動運鏡欣賞 4 幕故事。</span>
         </div>
+        <div class="help-item">
+          <strong>🌠 隱藏發光物彩蛋</strong>
+          <span>島嶼角落靜靜藏著幾件閃爍微光的發光物，旋轉縮放視角找齊它們，就能欣賞璀璨流星雨並領取專屬特別卡！</span>
+        </div>
       </div>
       <div class="help-status-box">
         <div><strong>目前統計模式：</strong><span id="help-backend-status">偵測中...</span></div>
         <div class="help-links">
           <a href="https://www.mmu.edu.tw/" target="_blank" rel="noopener">馬偕醫學大學官網 ↗</a>
-          <a href="https://puma.taipei/heart-island" target="_blank" rel="noopener">參考架構：沈柏洋 HEART 政策島 ↗</a>
+          <a href="https://puma.taipei/heart-island" target="_blank" rel="noopener">參考架構：沈伯洋 HEART 政策島 ↗</a>
         </div>
       </div>
       <form method="dialog" class="dialog-footer-actions">
@@ -397,52 +431,33 @@
     </div>
   </dialog>
 
-  <!-- 原生 <dialog> 6：隱藏特別任務（東方尋星使者・限量 30 名兌獎特別卡） -->
+  <!-- 原生 <dialog> 6：隱藏特別任務（東方尋星使者專屬特別卡） -->
   <dialog id="secret-reward-dialog" closedby="any" aria-labelledby="secret-reward-title">
     <div class="dialog-card secret-card">
       <div class="dialog-header">
-        <h1 id="secret-reward-title">🌠 東方尋星使者・隱藏特別任務完成</h1>
+        <h1 id="secret-reward-title">🌠 東方尋星使者・隱藏任務完成</h1>
         <form method="dialog">
           <button type="submit" value="close" class="dialog-x-btn" aria-label="關閉隱藏特別卡視窗">✕</button>
         </form>
       </div>
       <p class="dialog-lead">
-        您細心尋遍伯利恆十字架與教堂島角落，集齊了東方三博士獻給聖嬰耶穌的三件聖誕聖禮（<strong>👑 黃金 ・ 🕯️ 乳香 ・ 🏺 沒藥</strong>），伯利恆流星雨正為您綻放！
+        您細心尋遍伯利恆十字架與教堂島角落，集齊了東方三博士獻給聖嬰耶穌的三件聖誕聖禮（<strong>👑 黃金 ・ 🕯️ 乳香 ・ 🏺 沒藥</strong>），璀璨的伯利恆極光流星雨正為您綻放！
       </p>
 
-      <div id="secret-claim-box" class="secret-claim-box" aria-live="polite">
-        <div id="secret-claim-status" class="secret-claim-status">⏳ 正在為您確認全校限量 30 名序號與兌換驗證碼...</div>
-        <div id="secret-serial-wrap" class="secret-serial-wrap" hidden>
-          <div class="secret-serial-row">
-            <span id="secret-serial-badge" class="secret-serial-badge">No. 001 / 030</span>
-            <span class="secret-quota-tag">限量實體小禮資格（每裝置限領 1 張）</span>
-          </div>
-          <div class="secret-code-row">
-            <span class="secret-code-label">兌換驗證碼：</span>
-            <code id="secret-redeem-code" class="secret-redeem-code">MMU-STAR-0000</code>
-            <button type="button" id="btn-copy-redeem" class="secret-copy-btn" title="複製兌換驗證碼">📋 複製</button>
-          </div>
-          <p class="secret-redeem-hint">請下載下方「尋星限量特別卡 PNG」或截圖留存，憑卡上序號與兌換驗證碼可至校內指定單位核對領取實體聖誕小禮。</p>
-        </div>
-        <div id="secret-exhausted-wrap" class="secret-exhausted-wrap" hidden>
-          <strong>🌟 全校限量 30 名實體小禮已全數兌領完畢</strong>
-          <p class="secret-redeem-hint">感謝您的細心探索！您仍可欣賞伯利恆流星雨奇蹟，並下載下方「伯利恆流星雨純紀念特別卡 PNG」作為專屬收藏。</p>
-        </div>
-        <button type="button" id="btn-retry-secret-claim" class="dialog-secondary-btn" hidden>🔄 重新連線領取限量序號</button>
+      <div class="secret-verse-card">
+        <blockquote class="secret-verse-quote">「他們看見那星，就大大地歡喜；進了房子，看見小孩子和祂母親馬利亞，就俯伏拜那小孩子，揭開寶盒，拿黃金、乳香、沒藥為禮物獻給祂。」</blockquote>
+        <div class="secret-verse-ref">— 馬太福音 2:10-11 —</div>
       </div>
 
       <div class="celebration-signer-box">
-        <label for="secret-signer" class="celebration-signer-label">✍️ 尋星特別卡署名（選填，預設「東方尋星使者」）</label>
-        <div class="secret-signer-row">
-          <input id="secret-signer" class="celebration-signer-input" type="text" maxlength="20" placeholder="東方尋星使者" autocomplete="name" />
-          <button type="button" id="btn-save-secret-signer" class="secret-save-signer-btn">💾 儲存署名</button>
-        </div>
-        <span id="secret-signer-status" class="celebration-signer-hint" aria-live="polite">輸入姓名／暱稱後，點「💾 儲存署名」或直接「下載特別卡」即自動同步寫入後台領獎名冊，方便現場核對。</span>
+        <label for="secret-signer" class="celebration-signer-label">✍️ 東方尋星特別卡榮譽署名（選填，預設「東方尋星使者」）</label>
+        <input id="secret-signer" class="celebration-signer-input" type="text" maxlength="20" placeholder="東方尋星使者" autocomplete="name" />
+        <span id="secret-signer-status" class="celebration-signer-hint" aria-live="polite">輸入姓名或暱稱後點擊下載，即可生成專屬特別卡 PNG（署名亦將同步留存為尋星完成紀念紀錄）。</span>
       </div>
 
       <div class="celebration-actions">
-        <button type="button" id="btn-download-secret-card" class="dialog-primary-btn">📸 下載尋星限量特別卡（PNG）</button>
-        <button type="button" id="btn-replay-meteors" class="dialog-secondary-btn">🌠 再看一次伯利恆流星雨</button>
+        <button type="button" id="btn-download-secret-card" class="dialog-primary-btn">📸 下載東方尋星專屬特別卡（PNG）</button>
+        <button type="button" id="btn-replay-meteors" class="dialog-secondary-btn">🌠 再看一次極光流星雨大秀</button>
         <form method="dialog" class="dialog-footer-actions">
           <button type="submit" value="close" class="dialog-ghost-btn" autofocus>帶著星光繼續漫步</button>
         </form>

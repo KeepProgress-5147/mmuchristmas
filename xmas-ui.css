@@ -372,6 +372,11 @@ body.sidebar-collapsed #hud-top {
   position: fixed;
   top: 76px;
   left: 50%;
+#finale-banner,
+#meteor-banner {
+  position: fixed;
+  top: 18px;
+  left: 50%;
   transform: translateX(-50%);
   z-index: 60;
   width: min(640px, calc(100vw - 32px));
@@ -383,7 +388,14 @@ body.sidebar-collapsed #hud-top {
   backdrop-filter: blur(18px);
 }
 
-#finale-banner[hidden] {
+#meteor-banner {
+  background: linear-gradient(135deg, rgba(24, 14, 52, 0.95), rgba(14, 24, 54, 0.94));
+  border-color: rgba(196, 181, 253, 0.72);
+  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.6), 0 0 28px rgba(192, 132, 252, 0.34);
+}
+
+#finale-banner[hidden],
+#meteor-banner[hidden] {
   display: none;
 }
 
@@ -434,9 +446,130 @@ body.sidebar-collapsed #hud-top {
 
 body.finale-active #sidebar,
 body.finale-active #detail,
-body.finale-active #sidebar-toggle {
+body.finale-active #sidebar-toggle,
+body.finale-active #relic-discovery-banner {
   opacity: 0 !important;
   pointer-events: none !important;
+}
+
+/* Prominent Upper-Center Relic Discovery Spotlight Banner */
+#relic-discovery-banner {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  width: min(540px, calc(100vw - 24px));
+  background: linear-gradient(145deg, rgba(22, 16, 48, 0.96), rgba(10, 18, 38, 0.96));
+  border: 2px solid rgba(245, 196, 81, 0.85);
+  border-radius: 18px;
+  padding: 13px 16px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62), 0 0 30px rgba(245, 196, 81, 0.34);
+  backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: relicBannerIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#relic-discovery-banner[hidden] {
+  display: none;
+}
+
+@keyframes relicBannerIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.relic-disc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.relic-disc-badge {
+  background: var(--xmas-gold);
+  color: #0f172a;
+  font-size: 0.84rem;
+  font-weight: 800;
+  padding: 3px 11px;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+}
+
+.relic-disc-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.relic-dot {
+  font-size: 1.05rem;
+  color: rgba(255, 255, 255, 0.28);
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.relic-dot.lit {
+  color: #fef08a;
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.85);
+}
+
+.relic-disc-close {
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.relic-disc-close:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.relic-disc-body {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.relic-disc-icon {
+  font-size: 2rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 10px rgba(245, 196, 81, 0.55));
+  flex-shrink: 0;
+}
+
+.relic-disc-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+
+.relic-disc-title {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #fef3c7;
+  line-height: 1.35;
+}
+
+.relic-disc-desc {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: #e2e8f0;
+  text-wrap: pretty;
 }
 
 /* ==========================================================================
@@ -1696,6 +1829,14 @@ dialog[open] {
   line-height: 1.45;
 }
 
+.splash-highlights .splash-secret-tip {
+  grid-column: 1 / -1;
+  background: rgba(245, 196, 81, 0.14);
+  border-color: rgba(245, 196, 81, 0.48);
+  color: #fef3c7;
+  font-weight: 700;
+}
+
 .splash-actions {
   display: flex;
   flex-direction: column;
@@ -2092,139 +2233,32 @@ dialog[open] {
   opacity: 0.82;
 }
 
-/* Secret Quest Reward Box & Verification Code */
-.secret-claim-box {
+/* Secret Quest Special Verse Card (Matthew 2:10-11) */
+.secret-verse-card {
   background: linear-gradient(145deg, rgba(245, 196, 81, 0.14), rgba(15, 23, 42, 0.92));
-  border: 1.5px solid rgba(245, 196, 81, 0.56);
+  border: 1.5px solid rgba(245, 196, 81, 0.6);
   border-radius: 14px;
-  padding: 15px 16px;
+  padding: 15px 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.secret-claim-status {
-  font-size: 0.92rem;
-  color: #fde68a;
-  font-weight: 700;
-}
-
-.secret-serial-wrap,
-.secret-exhausted-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.secret-serial-wrap[hidden],
-.secret-exhausted-wrap[hidden] {
-  display: none;
-}
-
-.secret-serial-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   gap: 8px;
-  flex-wrap: wrap;
+  text-align: left;
 }
 
-.secret-serial-badge {
-  background: var(--xmas-gold);
-  color: #0f172a;
-  font-family: var(--font-mono);
-  font-size: 0.98rem;
-  font-weight: 800;
-  padding: 4px 13px;
-  border-radius: 999px;
-}
-
-.secret-quota-tag {
-  font-size: 0.82rem;
-  color: #fef3c7;
-  font-weight: 700;
-}
-
-.secret-code-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  background: rgba(7, 13, 26, 0.85);
-  border: 1px dashed rgba(245, 196, 81, 0.65);
-  border-radius: 10px;
-  padding: 10px 12px;
-}
-
-.secret-code-label {
-  font-size: 0.88rem;
-  color: #d1dceb;
-  font-weight: 700;
-}
-
-.secret-redeem-code {
-  font-family: var(--font-mono);
-  font-size: 1.35rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: #fef08a;
-}
-
-.secret-copy-btn {
-  min-block-size: 38px;
-  padding: 5px 11px;
-  border-radius: 8px;
-  border: 1px solid rgba(245, 196, 81, 0.48);
-  background: rgba(245, 196, 81, 0.18);
-  color: #fef3c7;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.secret-redeem-hint {
+.secret-verse-quote {
   margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.55;
-  color: var(--text-muted);
-}
-
-.secret-signer-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: stretch;
-}
-
-.secret-signer-row .celebration-signer-input {
-  flex: 1 1 200px;
-}
-
-.secret-save-signer-btn {
-  min-block-size: 44px;
-  padding: 8px 15px;
-  border-radius: 10px;
-  border: 1px solid rgba(245, 196, 81, 0.6);
-  background: linear-gradient(135deg, #b45309, #92400e);
+  font-size: clamp(1.04rem, 0.98rem + 0.35vw, 1.18rem);
+  line-height: 1.72;
+  font-weight: 700;
   color: #fef3c7;
+  text-wrap: pretty;
+}
+
+.secret-verse-ref {
   font-size: 0.92rem;
   font-weight: 800;
-  cursor: pointer;
-  transition: filter 0.16s ease, opacity 0.16s ease;
-}
-
-.secret-save-signer-btn:hover:not(:disabled) {
-  filter: brightness(1.12);
-}
-
-.secret-save-signer-btn:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.secret-save-signer-btn[hidden] {
-  display: none;
+  color: #93c5fd;
+  text-align: right;
 }
 
 .playlist-now-playing {
@@ -2739,11 +2773,17 @@ dialog[open] {
     width: calc(100vw - 20px);
   }
 
-  #finale-banner {
+  #finale-banner,
+  #meteor-banner {
     top: 12px;
     width: calc(100vw - 20px);
     border-radius: 16px;
     padding: 9px 12px;
+  }
+
+  #relic-discovery-banner {
+    top: 10px;
+    padding: 11px 13px;
   }
 
   body.finale-active #top-left-stack,
@@ -2810,9 +2850,11 @@ dialog[open] {
   .chapel-pin,
   .chapel-face,
   .chapel-pill,
-  .secret-claim-box,
+  .secret-verse-card,
+  #relic-discovery-banner,
   .help-credit-box,
   #finale-banner,
+  #meteor-banner,
   #tour-bar {
     border: 1px solid CanvasText;
   }

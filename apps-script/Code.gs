@@ -2,16 +2,15 @@
  * 馬偕醫學大學「伯利恆十字架 3D 聖誕互動島」— Google Sheets 後台統計腳本 (v3.0)
  * 部署與升級方式：
  * 1. 【全新建置】建立新的 Google 試算表 ➔「擴充功能 ➔ Apps Script」➔ 貼上本程式儲存 ➔ 執行「initSheets」授權一次。
- * 2. 【v2 舊表無損升級 v3.0】若已有舊版試算表與網址，覆蓋貼上本程式儲存後，在上方函式選單執行「upgradeSheetsV3」一次即可：
- *    - 自動保留既有 BlessingLogs 與 SummaryStats 歷史統計，安全擴充 B07～B09 欄位，並建立「SecretQuestClaims」限量名額表！
- *    - 若要修改隱藏特別任務全校限量名額，只需調整下方 SECRET_QUEST_LIMIT 常數並重新部署「新增版本」。
+ * 2. 【v2 舊表無損升級 v3.0+】若已有舊版試算表與網址，覆蓋貼上本程式儲存後，在上方函式選單執行「upgradeSheetsV3」一次即可：
+ *    - 自動保留既有 BlessingLogs 與 SummaryStats 歷史統計，安全擴充 B07～B09 欄位，並建立「SecretQuestClaims」隱藏任務完成紀錄表（無名額上限・純紀錄完成人數與署名）！
  * 3. 部署「網頁應用程式」：執行身分＝「我」、誰可以存取＝「所有人（Anyone）」。
  */
 
 const LOG_SHEET_NAME = 'BlessingLogs';
 const STATS_SHEET_NAME = 'SummaryStats';
 const SECRET_SHEET_NAME = 'SecretQuestClaims';
-const SECRET_QUEST_LIMIT = 30;
+const SECRET_QUEST_LIMIT = 0; // 0 代表不設限量，僅於後台靜默統計隱藏任務完成人數與署名
 
 // 25 個合法統計單位白名單（17 個一階單位 + 8 個二階系所），與 xmas-data.js 100% 同步
 const UNITS_MASTER = [
@@ -150,10 +149,10 @@ function generateRedeemCode_(existingSet) {
     for (let i = 0; i < 4; i++) {
       suffix += chars.charAt(Math.floor(Math.random() * chars.length));
     }
-    const code = 'MMU-STAR-' + suffix;
+    const code = 'MMU-REC-' + suffix;
     if (!existingSet[code]) return code;
   }
-  return 'MMU-STAR-' + String(Date.now()).slice(-4);
+  return 'MMU-REC-' + String(Date.now()).slice(-4);
 }
 
 function jsonOut_(payload) {
@@ -163,7 +162,7 @@ function jsonOut_(payload) {
 }
 
 /**
- * 讀取全校祝福統計與隱藏任務剩餘名額：GET ?action=stats 或 ?action=secretStatus
+ * 讀取全校祝福統計與隱藏任務完成累計：GET ?action=stats 或 ?action=secretStatus
  */
 function doGet(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -174,7 +173,7 @@ function doGet(e) {
   const secretQuest = {
     claimed: claimed,
     limit: SECRET_QUEST_LIMIT,
-    remaining: Math.max(0, SECRET_QUEST_LIMIT - claimed)
+    unlimited: true
   };
 
   if (action === 'secretStatus') {
@@ -242,6 +241,7 @@ function doPost(e) {
       const secretSheet = ensureSecretSheet_(ss);
       const lastRow = secretSheet.getLastRow();
       const existingCodes = {};
+      const incomingSigner = String(body.signerHint || '').trim().slice(0, 24);
 
       if (lastRow >= 2) {
         const rows = secretSheet.getRange(2, 1, lastRow - 1, 6).getValues();
@@ -250,13 +250,17 @@ function doPost(e) {
           const rowTag = String(rows[i][3] || '').trim();
           if (code) existingCodes[code] = true;
           if (clientTag && clientTag !== 'anon' && rowTag === clientTag) {
+            let currentSigner = String(rows[i][4] || '東方尋星使者');
+            if (incomingSigner && incomingSigner !== '東方尋星使者') {
+              currentSigner = incomingSigner;
+              secretSheet.getRange(i + 2, 5).setValue(currentSigner);
+            }
             return jsonOut_({
               ok: true,
-              status: 'claimed',
+              status: 'recorded',
               serial: Number(rows[i][0] || (i + 1)),
-              limit: SECRET_QUEST_LIMIT,
-              redeemCode: code,
-              signerHint: String(rows[i][4] || '東方尋星使者'),
+              recordId: code,
+              signerHint: currentSigner,
               claimedAt: String(rows[i][2] || nowIso),
               duplicate: true
             });
@@ -264,58 +268,69 @@ function doPost(e) {
         }
       }
 
-      const currentClaimed = Math.max(0, lastRow - 1);
-      if (currentClaimed >= SECRET_QUEST_LIMIT) {
-        return jsonOut_({
-          ok: true,
-          status: 'exhausted',
-          claimed: currentClaimed,
-          limit: SECRET_QUEST_LIMIT
-        });
-      }
-
-      const serial = currentClaimed + 1;
-      const redeemCode = generateRedeemCode_(existingCodes);
-      const signerHint = String(body.signerHint || '東方尋星使者').trim().slice(0, 24) || '東方尋星使者';
-      secretSheet.appendRow([serial, redeemCode, nowIso, clientTag, signerHint, '未兌換']);
+      const currentRecorded = Math.max(0, lastRow - 1);
+      const serial = currentRecorded + 1;
+      const recordId = generateRedeemCode_(existingCodes);
+      const signerHint = incomingSigner || '東方尋星使者';
+      secretSheet.appendRow([serial, recordId, nowIso, clientTag, signerHint, '純紀念完成']);
 
       return jsonOut_({
         ok: true,
-        status: 'claimed',
+        status: 'recorded',
         serial: serial,
-        limit: SECRET_QUEST_LIMIT,
-        redeemCode: redeemCode,
+        recordId: recordId,
         signerHint: signerHint,
         claimedAt: nowIso
       });
     }
 
     if (action === 'updateSecretSigner') {
-      const redeemCode = String(body.redeemCode || '').trim();
+      const recordId = String(body.recordId || body.redeemCode || '').trim();
       const signerHint = String(body.signerHint || '').trim().slice(0, 24);
-      if (!clientTag || clientTag === 'anon' || !redeemCode || !signerHint) {
+      if (!clientTag || clientTag === 'anon' || !signerHint) {
         return jsonOut_({ ok: false, error: 'Missing required fields for updateSecretSigner.' });
       }
       const secretSheet = ensureSecretSheet_(ss);
       const lastRow = secretSheet.getLastRow();
+      const existingCodes = {};
+      let matchRowIdx = -1;
+
       if (lastRow >= 2) {
         const rows = secretSheet.getRange(2, 1, lastRow - 1, 6).getValues();
         for (let i = 0; i < rows.length; i++) {
           const rowCode = String(rows[i][1] || '').trim();
           const rowTag = String(rows[i][3] || '').trim();
-          if (rowCode === redeemCode && rowTag === clientTag) {
-            secretSheet.getRange(i + 2, 5).setValue(signerHint);
-            return jsonOut_({
-              ok: true,
-              status: 'updated',
-              serial: Number(rows[i][0] || (i + 1)),
-              redeemCode: redeemCode,
-              signerHint: signerHint
-            });
+          if (rowCode) existingCodes[rowCode] = true;
+          if (rowTag === clientTag) {
+            if (recordId && rowCode === recordId) {
+              matchRowIdx = i;
+              break;
+            }
+            if (matchRowIdx === -1) matchRowIdx = i;
           }
         }
+        if (matchRowIdx !== -1) {
+          secretSheet.getRange(matchRowIdx + 2, 5).setValue(signerHint);
+          return jsonOut_({
+            ok: true,
+            status: 'updated',
+            serial: Number(rows[matchRowIdx][0] || (matchRowIdx + 1)),
+            recordId: String(rows[matchRowIdx][1] || recordId),
+            signerHint: signerHint
+          });
+        }
       }
-      return jsonOut_({ ok: false, error: 'Matching claim record not found.' });
+
+      const nextSerial = Math.max(0, lastRow - 1) + 1;
+      const newRecordId = generateRedeemCode_(existingCodes);
+      secretSheet.appendRow([nextSerial, newRecordId, nowIso, clientTag, signerHint, '純紀念完成']);
+      return jsonOut_({
+        ok: true,
+        status: 'updated',
+        serial: nextSerial,
+        recordId: newRecordId,
+        signerHint: signerHint
+      });
     }
 
     // Default: Unit blessing submission
