@@ -368,14 +368,10 @@ body.sidebar-collapsed #hud-top {
 /* ==========================================================================
    12-Island Grand Finale Non-Blocking Top Banner (#finale-banner)
    ========================================================================== */
-#finale-banner {
-  position: fixed;
-  top: 76px;
-  left: 50%;
 #finale-banner,
 #meteor-banner {
   position: fixed;
-  top: 18px;
+  top: 76px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
@@ -2548,6 +2544,34 @@ dialog[open] {
   border-radius: 50%;
   cursor: pointer;
   flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Narrow Desktop / Split-Screen HUD Compact Mode (961px - 1220px)
+   ========================================================================== */
+@media (max-width: 1220px) and (min-width: 961px) {
+  .brand-sub,
+  .hud-label {
+    display: none;
+  }
+
+  .music-track-name {
+    max-width: 96px;
+  }
+
+  #top-left-stack {
+    max-width: 260px;
+  }
+
+  #hud-top {
+    max-width: calc(100vw - var(--sidebar-w) - 290px);
+  }
+
+  .hud-group {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }
 
 /* ==========================================================================
